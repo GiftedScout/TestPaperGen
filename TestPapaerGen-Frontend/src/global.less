@@ -52,7 +52,7 @@ a { color: var(--primary); }
 .login-form h2 { font-size: 30px; }
 .login-form .ant-input-affix-wrapper, .login-form .ant-btn { min-height: 44px; }
 .config-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--spaceLg); }
-.config-wide { grid-column: 1 / -1; }
+.config-wide { grid-column: ~"1 / -1"; }
 .config-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
 .config-preview { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--primarySoft); padding: var(--spaceMd); border-radius: var(--radius); }
 .config-toolbar { display: flex; flex-wrap: wrap; gap: var(--spaceSm); margin-bottom: var(--spaceLg); }
@@ -75,3 +75,9 @@ a { color: var(--primary); }
   .ant-page-header-heading-extra { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+@media (max-width: 600px) {
+  .ant-page-header-heading-left { flex-wrap: wrap; min-width: 0; }
+  .ant-page-header-heading-title { white-space: normal; overflow: visible; }
+  .ant-page-header-heading-sub-title { max-width: 100%; margin-right: 0; }
+}
