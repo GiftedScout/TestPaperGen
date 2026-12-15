@@ -42,3 +42,8 @@ scripts/local-*.bat
 
 # 本地运行日志
 logs/
+
+# Encrypted configuration is still private; runtime also rejects any git ancestor.
+ai-settings*.enc
+master.key
+.testpapergen/

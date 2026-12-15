@@ -20,7 +20,7 @@
 - 批量生成：题库页多选后批量生成，结果弹窗逐题展示成功/失败与原因
 - 解析查看与人工编辑：生成后可手工修改并保存
 - 管理员配置页：顶部导航「AI 配置」（`/aiConfig`），可改接口地址、模型、Key，支持**拉取模型列表**与**连通性测试**，保存即时生效
-- 密钥边界：只写后端进程内存、脱敏回显（`sk-****1234`）、不入库、不写浏览器存储；重启后回落到配置文件
+- 密钥边界：后端 AES-GCM 加密持久化、脱敏回显、不写浏览器存储；重启读取磁盘覆盖，支持恢复启动默认值
 - 容错设计：空返回/限流/5xx 自动重试 3 次，401/403/404 直接给中文提示；失败原因展示在弹窗内，不影响组卷等主流程
 - Mock 模式：未配置密钥时生成 `[Mock]` 占位解析，开发联调不消耗额度
 
@@ -36,34 +36,9 @@
 
 ## 快速开始
 
-前置依赖：**JDK 8**、**Maven 3.6+**、**Node.js 14+（建议 16）**、**MySQL 5.7+/8.0**（字符集 utf8mb4）。下面的命令与操作系统无关，按你本机实际的软件安装位置执行即可。
+任务 B 统一使用前端构建产物由后端 JAR 同源托管。完整 bash / PowerShell 命令、依赖、数据库初始化和环境变量见 [部署与配置治理](docs/13-B部署与配置治理.md)。先构建前端，再执行 Maven clean package；开发热更新通过 BACKEND_URL 配置同源代理。
 
-```bash
-# 1. 建库并导入（先建库，再按编号顺序执行脚本）
-mysql -u root -p -e "create database if not exists test_paper_generation default charset utf8mb4"
-mysql -u root -p test_paper_generation < database/base/test_paper_generation_base.sql
-mysql -u root -p test_paper_generation < database/migrations/001_ai_analysis.sql
-
-# 2. 后端（application.yml 默认 80 端口；本地建议显式指定端口）
-cd TestPapaerGen-Backend
-mvn -DskipTests package
-DB_PASSWORD=你的密码 AI_API_KEY=sk-xxx java -jar target/test-paper-generation-3.0.0.jar --server.port=8081
-
-# 3. 前端（另开一个终端，开发服务器 8000）
-cd TestPapaerGen-Frontend
-npm install
-npm start
-```
-
-打开 <http://localhost:8000>。数据库密码、端口、AI 密钥全部通过环境变量或命令行参数注入，见下方「配置」；不要把任何密钥写进 `application.yml` 后提交。
-
-### 关于启动脚本
-
-本仓库**不收录环境专用的启动脚本**。原因很直接：JDK / Maven / MySQL 的安装位置、端口占用、代理设置、Node 版本每台机器都不一样，把 `D:\...` 这类绝对路径写进脚本提交上去，对别人只是一堆失效命令，还会掩盖"到底需要哪些前置条件"。
-
-需要一键启动时，请按自己的环境写一个，放在本地并加入 `.gitignore`，不要提交；要交接给他人时，写清**前置条件 + 命令**，而不是附一个只在你机器上成立的脚本。
-
-> 端口注意：前端 `src/config/requestConfig.js` 目前把 `:8000` 替换为 `:8081` 生成 API 地址，因此后端需监听 **8081** 才能联调。这一硬编码已在任务包 B 中立项改造（见 [docs/11](docs/11-任务包B-平台化与体验优化.md)），改造后排 B4 时前后端端口互不约束。
+公共组件与任务 A 集成约定见 [公共界面与请求契约](docs/12-B公共界面与请求契约.md)。当前验收范围与待办见 [B 验收记录](docs/14-B验收记录.md)。
 
 ## 配置
 
