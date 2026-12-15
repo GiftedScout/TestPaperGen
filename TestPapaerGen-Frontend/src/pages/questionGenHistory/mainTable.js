@@ -168,13 +168,13 @@ export default class MainTable extends React.Component {
                  scroll={{x: this.state.tableWidth}}
                  loading={this.state.loading ? {size: "large", indicator: <LoadingOutlined/>} : false}
                  bordered
-                 style={{margin: "0 30px"}}
+                 style={{margin: "0 var(--spacing30)"}}
           />
       )
     };
     return (
       <div>
-        <div style={{margin: '0 30px 16px'}}>
+        <div style={{margin: '0 var(--spacing30) var(--spacing16)'}}>
           <Checkbox checked={this.state.withAnalysis}
                     onChange={e => this.setState({withAnalysis: e.target.checked})}>
             重新导出试卷时附带解析

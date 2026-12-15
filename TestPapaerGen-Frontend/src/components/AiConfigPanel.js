@@ -13,7 +13,7 @@ export default function AiConfigPanel() {
   const apply = data => { setConfig(data); form.setFieldsValue({...data, apiKey:''}); };
   const load = async () => { setLoading(true); setError(''); try { apply(unwrap(await api.getAiConfig())); } catch(e) { setError(e.message || '读取配置失败'); } finally { setLoading(false); } };
   useEffect(() => { load(); }, []);
-  const action = async (name, operation) => { setBusy(name); try { await operation(); } catch(e) { message.error(e.message || '操作失败，请检查连接与权限'); } finally { setBusy(''); } };
+  const action = async (name, operation) => { setBusy(name); try { await operation(); } catch(e) { const field = String(e.message || '').split('：')[0]; if (labels[field]) form.setFields([{name:field,errors:[e.message]}]); message.error(e.message || '操作失败，请检查连接与权限'); } finally { setBusy(''); } };
   const reset = field => Modal.confirm({ title:field ? `恢复「${labels[field] || field}」默认值？` : '恢复全部启动默认值？', content:'会清除对应的持久化覆盖，立即生效；页面中尚未保存的编辑将丢弃。', okText:'恢复默认', cancelText:'取消', onOk:() => action('reset', async () => { apply(unwrap(await api.resetAiConfig(field ? [field] : undefined))); setPreview(null); message.success('已恢复并持久化'); }) });
   const save = async () => { const values = await form.validateFields(); await action('save',async () => {
     apply(unwrap(await api.saveAiConfig(values))); message.success('已加密保存，当前与重启后均生效'); setProbe(null);

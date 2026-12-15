@@ -281,7 +281,7 @@ class ImportWizard extends React.Component {
              footer={null}
              width={'600px'}
       >
-        <div style={{display: "flex", alignItems: "center", justifyContent: "center", margin: "20px auto"}}>
+        <div style={{display: "flex", alignItems: "center", justifyContent: "center", margin: "var(--spacing20) auto"}}>
           <Upload name="file"
                   accept=".xlsx"
                   multiple={false}
@@ -305,7 +305,7 @@ class ImportWizard extends React.Component {
         >
           是否清空原来的题库？
         </Checkbox>
-        <Button style={{display: "block", margin: "20px auto"}}
+        <Button style={{display: "block", margin: "var(--spacing20) auto"}}
                 icon={<CloudUploadOutlined />}
                 type="primary"
                 loading={this.state.uploadBtnLoading}

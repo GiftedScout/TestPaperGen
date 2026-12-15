@@ -23,7 +23,7 @@ export const myEmptyStatus = (msg, height) => {
 
 export const myPermissionDenied = (msg, height) => {
   return <div className={style.column_in_middle_wrapper} style={{height: height ?? null}}>
-    <FrownTwoTone style={{fontSize: '48px', padding: '15px 0'}} />
+    <FrownTwoTone style={{fontSize: '48px', padding: 'var(--spacing15) 0'}} />
     <div>{msg}</div>
   </div>
 };

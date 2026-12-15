@@ -273,9 +273,9 @@ class questionGenerator extends React.Component {
           this.state.geneticSelect === 1 ?
             <div>
               <Divider orientation='left' style={{fontWeight: 'bold', fontSize: '1em'}}>遗传迭代算法 「自动出题难度」与「预期难度」的方差变化</Divider>
-              <code style={{color: tokens.muted, fontSize: "0.8em", paddingRight: "15px"}}>初始方差：{this.props.variance.length > 0 ? this.props.variance[0] : null}</code>
-              <code style={{color: tokens.muted, fontSize: "0.8em", paddingRight: "15px"}}>方差收敛于：{this.props.variance.length > 0 ? this.props.variance[this.props.variance.length - 1] : null}</code>
-              <code style={{color: tokens.muted, fontSize: "0.8em", paddingRight: "15px"}}>迭代次数：{this.props.variance.length}</code>
+              <code style={{color: tokens.muted, fontSize: "0.8em", paddingRight: "var(--spacing15)"}}>初始方差：{this.props.variance.length > 0 ? this.props.variance[0] : null}</code>
+              <code style={{color: tokens.muted, fontSize: "0.8em", paddingRight: "var(--spacing15)"}}>方差收敛于：{this.props.variance.length > 0 ? this.props.variance[this.props.variance.length - 1] : null}</code>
+              <code style={{color: tokens.muted, fontSize: "0.8em", paddingRight: "var(--spacing15)"}}>迭代次数：{this.props.variance.length}</code>
               <ReactEcharts option={this.getVarianceEchartsOption()} id="variance" style={{ width: '100%', height: this.props.variance.length > 0 ? '250px' : '0', transition: 'all 1s' }} />
             </div> :
             null
@@ -381,7 +381,7 @@ class questionGenerator extends React.Component {
         <Button icon={<CheckCircleOutlined />}
                 onClick={this.handleClickGenTestPaper}
                 type='primary'
-                style={{display: 'block', margin: '5px auto'}}
+                style={{display: 'block', margin: 'var(--spacing5) auto'}}
                 loading={this.state.genBtnLoading}
                 disabled={this.props.testPaperGenList.length + this.props.TKTList.length + this.props.PDTList.length + this.props.JDTList.length + this.props.XZTList.length <= 0 }
         >
@@ -433,7 +433,7 @@ class questionGenerator extends React.Component {
                     onClick={this.autoGenerate}
                     type='primary'
                     loading={this.state.btnLoading}
-                    style={{display: 'block', margin: '5px auto', width: '130px'}}
+                    style={{display: 'block', margin: 'var(--spacing5) auto', width: '130px'}}
             >
               自动组卷！
             </Button>
@@ -469,7 +469,7 @@ class questionGenerator extends React.Component {
         {/*右侧自动组卷功能*/}
         <div className={style.wrapper_right_side}>
           <Card title={<div className={style.preview_title}>
-            <span style={{marginRight: '20px'}}>自动组卷功能</span>
+            <span style={{marginRight: 'var(--spacing20)'}}>自动组卷功能</span>
             <Switch checked={this.state.randomSwitch}
                     onChange={checked => this.setState({randomSwitch: checked})}
                     checkedChildren="开自动组卷"

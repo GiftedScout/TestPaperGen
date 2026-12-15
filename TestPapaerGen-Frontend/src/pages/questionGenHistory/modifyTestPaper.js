@@ -174,8 +174,8 @@ class ModifyTestPaper extends React.Component {
                    style={{}}
             >
                 <div style={{marginBottom: "1rem", paddingRight: "3rem", display: "flex", alignItems: "center", justifyContent: "right"}}>
-                    <Button onClick={this.props.changeVisible} type="primary" icon={<CloseCircleOutlined />} danger style={{margin: "0 10px"}}>放弃更改</Button>
-                    <Button onClick={this.saveBtn} type="primary" icon={<CheckCircleOutlined />} style={{margin: "0 10px"}}>保存更改</Button>
+                    <Button onClick={this.props.changeVisible} type="primary" icon={<CloseCircleOutlined />} danger style={{margin: "0 var(--spacing10)"}}>放弃更改</Button>
+                    <Button onClick={this.saveBtn} type="primary" icon={<CheckCircleOutlined />} style={{margin: "0 var(--spacing10)"}}>保存更改</Button>
                 </div>
                 {/*试卷显示 加点特效 阴影 不灵不灵*/}
                 <article style={{width: "90%", margin: "0 auto", padding: "2.5rem", boxShadow: "0px 5px 10px 0px gray", backgroundColor: "white"}}>
@@ -277,7 +277,7 @@ class SearchTopic extends React.Component {
 
         return <div style={{display: "flex", flexWrap: "nowrap"}}>
             <span>{`${this.props.index + 1}、`}</span>
-            <Select value={this.state.selectedTopicType} onChange={changeSelectedValue} style={{ width: '20%', marginRight: "5px" }}>
+            <Select value={this.state.selectedTopicType} onChange={changeSelectedValue} style={{ width: '20%', marginRight: "var(--spacing5)" }}>
                 {options_1}
             </Select>
             <Tooltip title="输入的题目不正确" visible={this.state.unCorrectMsg}>
@@ -292,8 +292,8 @@ class SearchTopic extends React.Component {
                     status={this.state.unCorrectMsg ? "error" : null}
                 />
             </Tooltip>
-            <Button onClick={this.onOk} type="primary" style={{ marginLeft: "5px" }} icon={<CheckOutlined />}></Button>
-            <Button onClick={this.props.onCancel.bind(this, this.props.index)} type="danger" style={{ marginLeft: "5px" }} icon={<CloseOutlined />}></Button>
+            <Button onClick={this.onOk} type="primary" style={{ marginLeft: "var(--spacing5)" }} icon={<CheckOutlined />}></Button>
+            <Button onClick={this.props.onCancel.bind(this, this.props.index)} type="danger" style={{ marginLeft: "var(--spacing5)" }} icon={<CloseOutlined />}></Button>
         </div>
     }
 }

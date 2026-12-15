@@ -37,7 +37,7 @@ public class AiSettingsManager {
             String source = "配置文件 / 内置默认";
             String property = AiSettingsSchema.propertyName(key);
             String envKey = property.toUpperCase(Locale.ROOT).replace('-', '_').replace('.', '_');
-            if (environment.getProperty(envKey) != null) source = "环境变量";
+            if (environment.getProperty(envKey) != null || environment.getProperty(property.replace("-", "").toUpperCase(Locale.ROOT).replace('.', '_')) != null) source = "环境变量";
             else for (PropertySource<?> ps : environment.getPropertySources()) {
                 if (ps.getName().equals("configurationProperties")) continue;
                 if (ps.containsProperty(property)) { source = ps.getName().contains("system") ? "环境变量 / 系统属性" : "配置文件"; break; }

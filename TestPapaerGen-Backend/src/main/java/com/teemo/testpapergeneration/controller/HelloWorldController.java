@@ -22,7 +22,7 @@ public class HelloWorldController {
 //        ModelAndView mv = new ModelAndView();
 //        mv.setViewName("forward:/static/index.html");
 //        return "redirect:/static/index.html";
-        httpServletResponse.sendRedirect("/static/index.html");
+        httpServletResponse.sendRedirect("/index.html");
     }
 
 }

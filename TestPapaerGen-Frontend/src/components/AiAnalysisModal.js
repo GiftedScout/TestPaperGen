@@ -137,7 +137,7 @@ class AiAnalysisModal extends React.Component {
           ) : (
             <div style={{
               minHeight: 120,
-              padding: '12px 16px',
+              padding: 'var(--spacing12) var(--spacing16)',
               background: tokens.background,
               border: '1px solid var(--border)',
               borderRadius: 4,
