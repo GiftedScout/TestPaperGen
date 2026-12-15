@@ -118,7 +118,7 @@ public class AiAnalysisController {
     }
 
     /**
-     * 管理员运行时配置 AI 参数（密钥只写入内存，不落库、不写文件、不回显明文）。
+     * 管理员运行时配置 AI 参数（密钥加密持久化，不落库、不回显明文）。
      * POST /aiAnalysis/config   body: {"enabled":true,"apiKey":"sk-...","baseUrl":"...","model":"..."}
      * 仅 session 中 user_role=admin 可调用。
      */
@@ -130,12 +130,8 @@ public class AiAnalysisController {
         }
         try {
             JSONObject json = parseBody(payload);
-            JSONObject status = aiAnalysisService.updateRuntimeConfig(
-                    json.getBoolean("enabled"),
-                    json.getString("baseUrl"),
-                    json.getString("model"),
-                    json.getString("apiKey"));
-            return ok("AI 配置已生效（重启后恢复文件配置）", status);
+            JSONObject status = aiAnalysisService.saveSettings(json, (String) session.getAttribute("username"));
+            return ok("AI 配置已保存并生效", status);
         } catch (AiException e) {
             return error(e.getMessage());
         } catch (Exception e) {
@@ -175,6 +171,26 @@ public class AiAnalysisController {
         }
     }
 
+    @GetMapping("/config")
+    public JSONObject configuration() { return ok("当前生效配置", aiAnalysisService.configuration()); }
+
+    @PostMapping("/config/reset")
+    public JSONObject reset(@RequestBody(required = false) String payload, HttpSession session) {
+        try {
+            JSONObject body = parseBody(payload);
+            List<String> fields = body.containsKey("fields") ? body.getJSONArray("fields").toJavaList(String.class) : null;
+            return ok("已恢复启动默认配置并持久化", aiAnalysisService.resetSettings(fields, (String) session.getAttribute("username")));
+        } catch (AiException e) { return error(e.getMessage()); }
+    }
+
+    @PostMapping("/preview")
+    public JSONObject preview(@RequestBody String payload) {
+        try {
+            JSONObject body = parseBody(payload);
+            return ok("提示词预览", aiAnalysisService.preview(body.getInteger("questionId"), body.getString("promptTemplate"), body.getString("systemPrompt")));
+        } catch (AiException e) { return error(e.getMessage()); }
+    }
+
     // ---------- 响应构造 ----------
 
     private JSONObject ok(String msg, Object data) {
@@ -201,7 +217,7 @@ public class AiAnalysisController {
         return json;
     }
 
-    private JSONObject parseBody(String payload) {
+    private JSONObject parseBody(String payload) throws AiException {
         if (payload == null || payload.trim().isEmpty()) {
             return new JSONObject();
         }
@@ -209,7 +225,7 @@ public class AiAnalysisController {
             JSONObject json = JSONObject.parseObject(payload);
             return json == null ? new JSONObject() : json;
         } catch (Exception e) {
-            return new JSONObject();
+            throw new AiException("请求格式错误，请提供 JSON 对象");
         }
     }
 }

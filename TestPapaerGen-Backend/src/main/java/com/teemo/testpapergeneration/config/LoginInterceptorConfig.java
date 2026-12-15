@@ -19,6 +19,8 @@ public class LoginInterceptorConfig extends WebMvcConfigurationSupport {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(new com.teemo.testpapergeneration.component.AiAdminInterceptor())
+                .addPathPatterns("/aiAnalysis/config", "/aiAnalysis/config/**", "/aiAnalysis/test", "/aiAnalysis/models", "/aiAnalysis/preview");
         registry.addInterceptor(new LoginHandlerInterceptor())
                 .addPathPatterns("/**")
                 .excludePathPatterns(
