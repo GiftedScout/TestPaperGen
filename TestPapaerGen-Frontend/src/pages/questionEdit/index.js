@@ -1,20 +1,7 @@
 import React from 'react';
 import { connect, history } from "umi";
-import {
-  Badge,
-  Button,
-  Checkbox,
-  Form,
-  Input,
-  InputNumber,
-  Modal,
-  PageHeader,
-  Radio,
-  Select,
-  Table,
-  Tag,
-  Upload
-} from "antd";
+import { Badge, Button, Checkbox, Form, Input, InputNumber, Modal, PageHeader, Radio, Select, Tag, Upload } from 'antd';
+import { DataTable as Table } from '../../components/platform';
 import { CheckOutlined, FileAddOutlined, PieChartOutlined, CloudUploadOutlined } from "@ant-design/icons";
 import * as myUtils from '../../utils/myUtils';
 import style from './index.less';

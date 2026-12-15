@@ -1,4 +1,4 @@
-import { request } from 'umi';
+import { request } from '../config/request';
 import { API } from '../config/requestConfig';
 import { parseParams } from '../utils/myUtils';
 
@@ -418,3 +418,7 @@ export function listAiModels(payload) {
     credentials: 'include',
   })
 }
+// Task B owns configuration requests; task A appends its own functions below.
+export const getAiConfig = () => request(`${API}/aiAnalysis/config`, { credentials: 'include' });
+export const resetAiConfig = fields => request(`${API}/aiAnalysis/config/reset`, { method: 'post', credentials: 'include', data: fields ? { fields } : {} });
+export const previewAiPrompt = data => request(`${API}/aiAnalysis/preview`, { method: 'post', credentials: 'include', data });

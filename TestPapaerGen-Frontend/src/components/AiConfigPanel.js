@@ -1,238 +1,52 @@
-import React from 'react';
-import { Alert, Button, Input, message, Select, Switch, Tag } from 'antd';
-import { CloudDownloadOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { checkCode } from '../utils/myUtils';
-import * as requestService from '../services/requestServices';
-
-const { Password } = Input;
-
-/**
- * AI 配置面板（仅管理员可用，后端二次校验 user_role）。
- *
- * 能力：启用开关、接口地址、模型名、API Key；拉取模型列表；连通性测试；保存生效。
- * 安全：apiKey 只在组件内存中存在，提交成功后立即清空，不写 localStorage/cookie；
- *       后端只存运行时内存，status 仅回显脱敏串。
- */
-class AiConfigPanel extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = {
-      saving: false,
-      testing: false,
-      modelsLoading: false,
-      status: null,
-      enabled: false,
-      baseUrl: '',
-      model: '',
-      apiKey: '',
-      models: [],
-      testResult: null,
-    };
-  }
-
-  componentDidMount() {
-    this.loadStatus();
-  }
-
-  loadStatus = () => {
-    requestService.getAiStatus()
-      .then(res => {
-        if (checkCode(res)) {
-          const s = res.data || {};
-          this.setState({
-            status: s,
-            enabled: !!s.enabled,
-            baseUrl: s.baseUrl || '',
-            model: s.model || '',
-          });
-        }
-      })
-      .catch(e => console.log(e));
-  };
-
-  buildProbePayload = () => {
-    const { baseUrl, model, apiKey } = this.state;
-    const payload = { baseUrl: baseUrl.trim(), model: model.trim() };
-    if (apiKey.trim()) {
-      payload.apiKey = apiKey.trim();
-    }
-    return payload;
-  };
-
-  handleFetchModels = () => {
-    const { baseUrl } = this.state;
-    if (!baseUrl.trim()) {
-      message.warning('请先填写接口地址');
-      return;
-    }
-    this.setState({ modelsLoading: true });
-    requestService.listAiModels(this.buildProbePayload())
-      .then(res => {
-        if (checkCode(res)) {
-          const list = (res.data || []).map(x => ({ label: x.id, value: x.id }));
-          this.setState({ models: list });
-          message.success(list.length ? `获取到 ${list.length} 个模型` : '接口未返回模型');
-        } else {
-          message.error(res.msg || '模型列表获取失败');
-        }
-      })
-      .catch(e => {
-        console.log(e);
-        message.error('模型列表获取失败，请检查地址与密钥');
-      })
-      .finally(() => this.setState({ modelsLoading: false }));
-  };
-
-  handleTest = () => {
-    const { baseUrl } = this.state;
-    if (!baseUrl.trim()) {
-      message.warning('请先填写接口地址');
-      return;
-    }
-    this.setState({ testing: true, testResult: null });
-    requestService.testAiConnection(this.buildProbePayload())
-      .then(res => {
-        if (checkCode(res)) {
-          this.setState({ testResult: res.data });
-          if (res.data && res.data.ok) {
-            message.success(`连接成功，耗时 ${res.data.latencyMs} ms`);
-          } else {
-            message.error((res.data && res.data.error) || '连接失败');
-          }
-        } else {
-          message.error(res.msg || '连接测试失败');
-        }
-      })
-      .catch(e => {
-        console.log(e);
-        message.error('连接测试失败，请检查网络');
-      })
-      .finally(() => this.setState({ testing: false }));
-  };
-
-  handleSave = () => {
-    const { enabled, status } = this.state;
-    const payload = this.buildProbePayload();
-    if (enabled && !payload.apiKey && !(status && status.apiKeyConfigured)) {
-      message.warning('启用 AI 需要填写 API Key');
-      return;
-    }
-    payload.enabled = enabled;
-
-    this.setState({ saving: true });
-    requestService.saveAiConfig(payload)
-      .then(res => {
-        if (checkCode(res)) {
-          message.success(res.msg || 'AI 配置已生效');
-          this.setState({ apiKey: '', testResult: null });
-          this.loadStatus();
-          if (this.props.onSaved) {
-            this.props.onSaved(res.data);
-          }
-        } else {
-          message.error(res.msg || '保存失败');
-        }
-      })
-      .catch(e => {
-        console.log(e);
-        message.error('保存失败，请检查网络或权限');
-      })
-      .finally(() => this.setState({ saving: false }));
-  };
-
-  render() {
-    const { saving, testing, modelsLoading, status, enabled, baseUrl, model, apiKey, models, testResult } = this.state;
-
-    return (
-      <div style={{ maxWidth: 760 }}>
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="密钥只写入后端内存，不入库、不写文件、不回显明文；后端重启后恢复为配置文件中的值。"
-        />
-
-        <div style={{ marginBottom: 14 }}>
-          当前模式：
-          <Tag color={status && status.enabled ? 'green' : 'default'}>
-            {status ? (status.enabled ? '真实模型' : 'Mock 占位') : '-'}
-          </Tag>
-          <span style={{ marginLeft: 16 }}>
-            已配置密钥：{status && status.apiKeyConfigured
-              ? <code>{status.apiKeyMasked}</code>
-              : <span style={{ color: '#999' }}>未配置</span>}
-          </span>
-        </div>
-
-        <div style={{ marginBottom: 16 }}>
-          <span style={{ display: 'inline-block', width: 96 }}>启用 AI：</span>
-          <Switch checked={enabled} onChange={v => this.setState({ enabled: v })} />
-          <span style={{ marginLeft: 8, color: '#888', fontSize: '0.85em' }}>关闭时使用 Mock 占位解析</span>
-        </div>
-
-        <div style={{ marginBottom: 14 }}>
-          <div style={{ marginBottom: 4 }}>接口地址（OpenAI 兼容）：</div>
-          <Input
-            value={baseUrl}
-            onChange={e => this.setState({ baseUrl: e.target.value })}
-            placeholder="https://api.deepseek.com/v1"
-          />
-        </div>
-
-        <div style={{ marginBottom: 14 }}>
-          <div style={{ marginBottom: 4 }}>模型名称：</div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Select
-              style={{ flex: 1 }}
-              showSearch
-              allowClear
-              placeholder={models.length ? '从列表选择' : '先点右侧「拉取模型」'}
-              value={model || undefined}
-              options={models}
-              onChange={v => this.setState({ model: v || '' })}
-              notFoundContent="暂无列表，可直接在下方输入模型名"
-            />
-            <Button icon={<CloudDownloadOutlined />} loading={modelsLoading} onClick={this.handleFetchModels}>
-              拉取模型
-            </Button>
-          </div>
-          <Input
-            style={{ marginTop: 8 }}
-            value={model}
-            onChange={e => this.setState({ model: e.target.value })}
-            placeholder="也可手动输入，如 deepseek-chat / gpt-4o-mini"
-          />
-        </div>
-
-        <div style={{ marginBottom: 4 }}>API Key：</div>
-        <Password
-          value={apiKey}
-          autoComplete="new-password"
-          onChange={e => this.setState({ apiKey: e.target.value })}
-          placeholder={status && status.apiKeyConfigured ? '已配置，留空表示不修改' : 'sk-...'}
-        />
-        <div style={{ marginTop: 6, marginBottom: 16, color: '#888', fontSize: '0.85em' }}>
-          留空表示不修改已有密钥；保存成功后输入框立即清空。测试连接使用当前输入值，不保存。
-        </div>
-
-        <div style={{ marginBottom: 12 }}>
-          <Button icon={<ThunderboltOutlined />} loading={testing} onClick={this.handleTest} style={{ marginRight: 8 }}>
-            测试连接
-          </Button>
-          <Button type="primary" loading={saving} onClick={this.handleSave}>保存并生效</Button>
-        </div>
-
-        {testResult ? (
-          testResult.ok ? (
-            <Alert type="success" showIcon
-                   message={`连通正常：${testResult.model}，耗时 ${testResult.latencyMs} ms`} />
-          ) : (
-            <Alert type="error" showIcon message="连接失败" description={testResult.error || '未知错误'} />
-          )
-        ) : null}
-      </div>
-    );
-  }
+import React, { useEffect, useState } from 'react';
+import { Alert, Button, Collapse, Form, Input, InputNumber, message, Modal, Select, Switch, Tag } from 'antd';
+import { DataPanel } from './platform';
+import * as api from '../services/requestServices';
+const labels = { enabled:'启用真实 AI', provider:'协议提供商', baseUrl:'兼容接口地址', model:'模型名称', apiKey:'API 密钥', timeoutMs:'连接 / 读取超时（毫秒）', maxTokens:'生成 token 上限', temperature:'采样温度', maxAnalysisLength:'解析字符长度上限', promptTemplate:'用户提示词全文', systemPrompt:'系统提示词全文', maxAttempts:'最大尝试次数' };
+const limits = { timeoutMs:[100,120000], maxTokens:[1,32768], temperature:[0,2], maxAnalysisLength:[1,100000], maxAttempts:[1,5] };
+function unwrap(response) { if (!response || response.code !== 200) throw new Error(response && response.msg || '操作失败'); return response.data; }
+export default function AiConfigPanel() {
+  const [form] = Form.useForm();
+  const [config, setConfig] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState('');
+  const [busy, setBusy] = useState(''), [probe, setProbe] = useState(null), [models, setModels] = useState([]);
+  const [questionId,setQuestionId] = useState(null), [preview,setPreview] = useState(null);
+  const apply = data => { setConfig(data); form.setFieldsValue({...data, apiKey:''}); };
+  const load = async () => { setLoading(true); setError(''); try { apply(unwrap(await api.getAiConfig())); } catch(e) { setError(e.message || '读取配置失败'); } finally { setLoading(false); } };
+  useEffect(() => { load(); }, []);
+  const action = async (name, operation) => { setBusy(name); try { await operation(); } catch(e) { message.error(e.message || '操作失败，请检查连接与权限'); } finally { setBusy(''); } };
+  const reset = field => Modal.confirm({ title:field ? `恢复「${labels[field] || field}」默认值？` : '恢复全部启动默认值？', content:'会清除对应的持久化覆盖，立即生效；页面中尚未保存的编辑将丢弃。', okText:'恢复默认', cancelText:'取消', onOk:() => action('reset', async () => { apply(unwrap(await api.resetAiConfig(field ? [field] : undefined))); setPreview(null); message.success('已恢复并持久化'); }) });
+  const save = async () => { const values = await form.validateFields(); await action('save',async () => {
+    apply(unwrap(await api.saveAiConfig(values))); message.success('已加密保存，当前与重启后均生效'); setProbe(null);
+  }); };
+  const fields = config && config.fields || {};
+  return <DataPanel loading={loading} error={error} onRetry={load}>
+    {config && <>
+      <Alert type="info" showIcon message="保存即生效 · 重启保持" description="密钥仅发送到后端并加密保存，不回显。留空保留原密钥；恢复默认会清除磁盘覆盖并使用启动配置（含环境变量）。" />
+      {config.warning && <Alert type="warning" showIcon message={config.warning} />}
+      <div className="config-toolbar"><Tag>{config.enabled ? '真实模型' : 'Mock 演示'}</Tag><span>密钥：{config.apiKeyConfigured ? '已配置' : '未配置'}</span></div>
+      <Form form={form} layout="vertical" requiredMark={false} onFinish={save}>
+        <div className="config-grid">{Object.keys(fields).map(key => {
+          const field = fields[key], wide = key.endsWith('Prompt') || key === 'promptTemplate';
+          const rules = key === 'apiKey' ? [] : [{ required:true, message:`请填写${labels[key] || key}` }];
+          if (key === 'baseUrl') rules.push({validator:(_,value) => { try { const u = new URL(value); if (!['https:','http:'].includes(u.protocol) || u.username || u.password || u.search || u.hash) throw new Error(); return Promise.resolve(); } catch(_) { return Promise.reject(new Error('请输入不含凭据或查询参数的 http/https 地址')); } }});
+          return <div key={key} className={wide ? 'config-wide' : ''}><Form.Item name={key} label={labels[key] || key} rules={rules} valuePropName={field.type === 'boolean' ? 'checked' : 'value'}
+            extra={<div className="config-meta"><span>来源：{field.source}{field.overrides ? ` · 覆盖 ${field.overrides}` : ''}</span><Button type="link" size="small" disabled={!!busy} onClick={() => reset(key)}>恢复默认</Button></div>}>
+            {field.type === 'boolean' ? <Switch /> : field.type === 'secret' ? <Input.Password autoComplete="new-password" placeholder="留空保留现有密钥" /> : field.type === 'number' ? <InputNumber min={(limits[key] || [0])[0]} max={(limits[key] || [0,100000])[1]} precision={key === 'temperature' ? 2 : 0} /> : key === 'provider' ? <Select options={[{value:'openai-compatible',label:'OpenAI 兼容协议'}]} /> : wide ? <Input.TextArea autoSize={{minRows:4,maxRows:12}} /> : <Input />}
+          </Form.Item></div>;
+        })}</div>
+        <div className="config-toolbar"><Button type="primary" htmlType="submit" loading={busy === 'save'} disabled={!!busy}>保存并生效</Button>
+          <Button disabled={!!busy} loading={busy === 'test'} onClick={() => action('test',async () => setProbe(unwrap(await api.testAiConnection(form.getFieldsValue()))))}>测试地址、模型与密钥</Button>
+          <Button disabled={!!busy} loading={busy === 'models'} onClick={() => action('models',async () => {setModels(unwrap(await api.listAiModels(form.getFieldsValue())));message.success('模型列表已更新');})}>拉取模型</Button>
+          <Button danger disabled={!!busy} onClick={() => reset()}>全部恢复默认</Button></div>
+      </Form>
+      {models.length > 0 && <Form.Item label="从服务返回的模型中选择"><Select showSearch placeholder="选择模型后点击保存" options={models.map(m => ({value:m.id,label:m.id}))} onChange={model => form.setFieldsValue({model})} /></Form.Item>}
+      {probe && <Alert type={probe.ok ? 'success' : 'error'} showIcon message={probe.ok ? `连接成功 · ${probe.latencyMs} ms` : '连接验证失败'} description={probe.error || '地址、密钥与模型已通过最小真实调用验证'} />}
+      <Collapse><Collapse.Panel header="提示词预览 · 不调用模型、不修改题目" key="preview"><p>可用占位符：{(config.placeholders || []).map(p => `{${p}}`).join('、')}。输入题库中真实题目的 ID。</p>
+        <div className="config-toolbar"><InputNumber aria-label="预览题目 ID" min={1} precision={0} value={questionId} onChange={setQuestionId} /><Button disabled={!questionId || !!busy} loading={busy === 'preview'} onClick={() => action('preview',async () => setPreview(unwrap(await api.previewAiPrompt({questionId, promptTemplate:form.getFieldValue('promptTemplate'), systemPrompt:form.getFieldValue('systemPrompt')}))))}>预览最终文本</Button></div>
+        {preview && <><h3>System</h3><pre className="config-preview">{preview.system}</pre><h3>User</h3><pre className="config-preview">{preview.user}</pre></>}
+      </Collapse.Panel><Collapse.Panel header="变更记录 · 最近 50 次" key="history">
+        {(config.history || []).length === 0 ? <p>尚无配置变更。</p> : config.history.map((event,i) => <section key={i} className="data-panel"><h3>{new Date(event.time).toLocaleString()} · {event.actor}</h3>{event.changes.map(change => <div key={change.field}><strong>{labels[change.field] || change.field}</strong><pre className="config-preview">{change.field === 'apiKey' ? '密钥已更换（不记录值）' : `${String(change.old)} → ${String(change.new)}`}</pre></div>)}</section>)}
+      </Collapse.Panel></Collapse>
+    </>}
+  </DataPanel>;
 }
-
-export default AiConfigPanel;

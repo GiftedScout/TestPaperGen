@@ -1,5 +1,7 @@
+import tokens from '../../theme';
 import React from 'react';
-import { Button, Input, Popconfirm, Table } from 'antd';
+import { Button, Input, Popconfirm } from 'antd';
+import { DataTable as Table } from '../../components/platform';
 import Highlighter from 'react-highlight-words';
 import { SearchOutlined } from '@ant-design/icons';
 import moment from 'moment';
@@ -74,7 +76,7 @@ export default class AllUserTable extends React.Component {
   // table function
   getColumnSearchProps = dataIndex => ({
     filterDropdown: ({ setSelectedKeys, selectedKeys, confirm, clearFilters }) => (
-      <div style={{ padding: 8 }}>
+      <div style={{ padding: 'var(--spaceSm)' }}>
         <Input
           ref={node => {
             this.searchInput = node;
@@ -83,14 +85,14 @@ export default class AllUserTable extends React.Component {
           value={selectedKeys[0]}
           onChange={e => setSelectedKeys(e.target.value ? [e.target.value] : [])}
           onPressEnter={() => this.handleSearch(selectedKeys, confirm, dataIndex)}
-          style={{ width: 188, marginBottom: 8, display: 'block' }}
+          style={{ width: 188, marginBottom: 'var(--spaceSm)', display: 'block' }}
         />
         <Button
           type="primary"
           onClick={() => this.handleSearch(selectedKeys, confirm, dataIndex)}
           icon={<SearchOutlined/>}
           size="small"
-          style={{ width: 90, marginRight: 8 }}
+          style={{ width: 90, marginRight: 'var(--spaceSm)' }}
         >
           确定
         </Button>
@@ -100,7 +102,7 @@ export default class AllUserTable extends React.Component {
       </div>
     ),
     // 配置表格上filter按钮的样式
-    filterIcon: filtered => <SearchOutlined style={{ color: filtered ? '#1890ff' : undefined }}/>,
+    filterIcon: filtered => <SearchOutlined style={{ color: filtered ? tokens.primary : undefined }}/>,
     // 配置搜索规则，value传入
     onFilter: (value, record) =>
       record[dataIndex]
@@ -115,7 +117,7 @@ export default class AllUserTable extends React.Component {
     render: text =>
       this.state.searchedColumn === dataIndex ? (
         <Highlighter
-          highlightStyle={{ backgroundColor: '#ffc069', padding: 0 }}
+          highlightStyle={{ backgroundColor: tokens.accent, padding: 0 }}
           searchWords={[this.state.searchText]}
           autoEscape
           textToHighlight={text.toString()}

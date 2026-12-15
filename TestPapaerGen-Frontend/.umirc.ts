@@ -1,10 +1,16 @@
 import { defineConfig } from 'umi';
+const tokens = require('./src/theme/tokens.json');
 
 export default defineConfig({
   // 加速构建
-  mfsu: {},
+  // Development proxy is opt-in and uses the same relative API URLs as production.
+  proxy: process.env.BACKEND_URL ? Object.fromEntries([
+    "/aiAnalysis", "/login", "/logout", "/registered", "/get", "/insert", "/delete",
+    "/update", "/upload", "/search", "/randomSelect", "/geneticSelect", "/questionGen",
+    "/reExport", "/export", "/passApply", "/permission_denied"
+  ].map(path => [path, { target: process.env.BACKEND_URL, changeOrigin: false }])) : {},
   // cdn目录
-  publicPath: "/static/",
+  publicPath: "/",
 
   // 按需加载 暂时不需要
   // dynamicImport: {
@@ -43,5 +49,6 @@ export default defineConfig({
       ]
     }
   ],
+  theme: { "primary-color": tokens.primary, "border-radius-base": tokens.radius, "font-size-base": tokens.fontSize, "error-color": tokens.danger },
   plugins: [],
 });

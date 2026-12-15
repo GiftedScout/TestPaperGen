@@ -1,7 +1,9 @@
+import tokens from '../../theme';
 import React from 'react';
 import { connect, history } from 'umi';
 import moment from 'moment';
-import { Badge, Button, Input, message, PageHeader, Popconfirm, Select, Table, Tag } from 'antd';
+import { Badge, Button, Input, message, PageHeader, Popconfirm, Select, Tag } from 'antd';
+import { DataTable as Table } from '../../components/platform';
 import Highlighter from 'react-highlight-words';
 import { FileAddOutlined, SearchOutlined, PieChartOutlined, ThunderboltOutlined, ApiOutlined } from '@ant-design/icons';
 import style from './index.less';
@@ -331,7 +333,7 @@ class QuestionBank extends React.Component {
   // table 的 search filter功能
   getColumnSearchProps = dataIndex => ({
     filterDropdown: ({ setSelectedKeys, selectedKeys, confirm, clearFilters }) => (
-      <div style={{ padding: 8 }}>
+      <div style={{ padding: 'var(--spaceSm)' }}>
         <Input
           ref={node => {
             this.searchInput = node;
@@ -340,14 +342,14 @@ class QuestionBank extends React.Component {
           value={selectedKeys[0]}
           onChange={e => setSelectedKeys(e.target.value ? [e.target.value] : [])}
           onPressEnter={() => this.handleSearch(selectedKeys, confirm, dataIndex)}
-          style={{ width: 188, marginBottom: 8, display: 'block' }}
+          style={{ width: 188, marginBottom: 'var(--spaceSm)', display: 'block' }}
         />
         <Button
           type="primary"
           onClick={() => this.handleSearch(selectedKeys, confirm, dataIndex)}
           icon={<SearchOutlined/>}
           size="small"
-          style={{ width: 90, marginRight: 8 }}
+          style={{ width: 90, marginRight: 'var(--spaceSm)' }}
         >
           确定
         </Button>
@@ -357,7 +359,7 @@ class QuestionBank extends React.Component {
       </div>
     ),
     // 配置表格上filter按钮的样式
-    filterIcon: filtered => <SearchOutlined style={{ color: filtered ? '#1890ff' : undefined }}/>,
+    filterIcon: filtered => <SearchOutlined style={{ color: filtered ? tokens.primary : undefined }}/>,
     // 配置搜索规则，value传入
     onFilter: (value, record) =>
       record[dataIndex]
@@ -374,7 +376,7 @@ class QuestionBank extends React.Component {
     render: text =>
       this.state.searchedColumn === dataIndex ? (
         <Highlighter
-          highlightStyle={{ backgroundColor: '#ffc069', padding: 0 }}
+          highlightStyle={{ backgroundColor: tokens.accent, padding: 0 }}
           searchWords={[this.state.searchText]}
           autoEscape
           textToHighlight={text.toString()}
@@ -438,7 +440,7 @@ class QuestionBank extends React.Component {
                  onChange: this.handleSelectChange,
                }}
         />
-        <span style={{color: "#666", fontSize: "0.8em"}}>控制表格显示的字段</span>
+        <span style={{color: tokens.muted, fontSize: "0.8em"}}>控制表格显示的字段</span>
         <Select
           mode="multiple"
           style={{ width: '80%', margin: "20px auto 80px auto" }}

@@ -1,3 +1,4 @@
+import tokens from '../../theme';
 import React from 'react';
 import { connect, history } from 'umi';
 import {
@@ -188,7 +189,7 @@ class questionGenerator extends React.Component {
             itemStyle: {
               shadowBlur: 10,
               shadowOffsetX: 0,
-              shadowColor: 'rgba(0, 0, 0, 0.5)'
+              shadowColor: tokens.shadow
             }
           }
         }
@@ -222,9 +223,9 @@ class questionGenerator extends React.Component {
               x2: 0,
               y2: 1,
               colorStops: [{
-                offset: 0, color: 'red' // 0% 处的颜色
+                offset: 0, color: tokens.danger // 0% 处的颜色
               }, {
-                offset: 1, color: 'blue' // 100% 处的颜色
+                offset: 1, color: tokens.primary // 100% 处的颜色
               }],
               global: false // 缺省为 false
             }
@@ -272,9 +273,9 @@ class questionGenerator extends React.Component {
           this.state.geneticSelect === 1 ?
             <div>
               <Divider orientation='left' style={{fontWeight: 'bold', fontSize: '1em'}}>遗传迭代算法 「自动出题难度」与「预期难度」的方差变化</Divider>
-              <code style={{color: "#666", fontSize: "0.8em", paddingRight: "15px"}}>初始方差：{this.props.variance.length > 0 ? this.props.variance[0] : null}</code>
-              <code style={{color: "#666", fontSize: "0.8em", paddingRight: "15px"}}>方差收敛于：{this.props.variance.length > 0 ? this.props.variance[this.props.variance.length - 1] : null}</code>
-              <code style={{color: "#666", fontSize: "0.8em", paddingRight: "15px"}}>迭代次数：{this.props.variance.length}</code>
+              <code style={{color: tokens.muted, fontSize: "0.8em", paddingRight: "15px"}}>初始方差：{this.props.variance.length > 0 ? this.props.variance[0] : null}</code>
+              <code style={{color: tokens.muted, fontSize: "0.8em", paddingRight: "15px"}}>方差收敛于：{this.props.variance.length > 0 ? this.props.variance[this.props.variance.length - 1] : null}</code>
+              <code style={{color: tokens.muted, fontSize: "0.8em", paddingRight: "15px"}}>迭代次数：{this.props.variance.length}</code>
               <ReactEcharts option={this.getVarianceEchartsOption()} id="variance" style={{ width: '100%', height: this.props.variance.length > 0 ? '250px' : '0', transition: 'all 1s' }} />
             </div> :
             null

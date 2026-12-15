@@ -1,5 +1,7 @@
+import tokens from '../../theme';
 import React from 'react';
-import { Button, Checkbox, Dropdown, Menu, Popconfirm, Popover, Table } from "antd";
+import { Button, Checkbox, Dropdown, Menu, Popconfirm, Popover } from 'antd';
+import { DataTable as Table } from '../../components/platform';
 import { LoadingOutlined } from '@ant-design/icons';
 import moment from 'moment';
 import style from '../questionBank/index.less';
@@ -177,7 +179,7 @@ export default class MainTable extends React.Component {
                     onChange={e => this.setState({withAnalysis: e.target.checked})}>
             重新导出试卷时附带解析
           </Checkbox>
-          <span style={{color: '#666'}}>使用题库中当前保存的解析；无解析题目仅导出题干，答案导出不受影响。</span>
+          <span style={{color: tokens.muted}}>使用题库中当前保存的解析；无解析题目仅导出题干，答案导出不受影响。</span>
         </div>
         {renderTable()}
         <ModifyTestPaper visible={this.state.modifyTestPaperVisible}
