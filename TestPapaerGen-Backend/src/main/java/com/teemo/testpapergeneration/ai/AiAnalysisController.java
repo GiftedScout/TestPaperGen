@@ -178,9 +178,19 @@ public class AiAnalysisController {
     public JSONObject reset(@RequestBody(required = false) String payload, HttpSession session) {
         try {
             JSONObject body = parseBody(payload);
-            List<String> fields = body.containsKey("fields") ? body.getJSONArray("fields").toJavaList(String.class) : null;
+            List<String> fields = null;
+            if (body.containsKey("fields")) {
+                Object value = body.get("fields");
+                if (!(value instanceof JSONArray)) throw new AiException("fields：请提供字段名称数组；恢复全部请省略该字段");
+                fields = new ArrayList<>();
+                for (Object field : (JSONArray) value) {
+                    if (!(field instanceof String) || !AiSettingsSchema.KEYS.contains(field)) throw new AiException("fields：包含未知或空字段名称");
+                    fields.add((String) field);
+                }
+            }
             return ok("已恢复启动默认配置并持久化", aiAnalysisService.resetSettings(fields, (String) session.getAttribute("username")));
         } catch (AiException e) { return error(e.getMessage()); }
+        catch (Exception e) { return error("请求参数格式错误，请检查字段类型"); }
     }
 
     @PostMapping("/preview")
@@ -189,6 +199,7 @@ public class AiAnalysisController {
             JSONObject body = parseBody(payload);
             return ok("提示词预览", aiAnalysisService.preview(body.getInteger("questionId"), body.getString("promptTemplate"), body.getString("systemPrompt")));
         } catch (AiException e) { return error(e.getMessage()); }
+        catch (Exception e) { return error("请求参数格式错误，请检查字段类型"); }
     }
 
     // ---------- 响应构造 ----------
