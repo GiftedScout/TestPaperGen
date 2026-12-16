@@ -6,3 +6,5 @@ const html = fs.readFileSync('dist/index.html', 'utf8');
 assert(html.includes('/runtime-config.js'), 'runtime configuration must load');
 assert(!html.includes('/static/umi.'), 'assets must use same-origin root paths');
 console.log('Production CSS and same-origin asset regression checks passed');
+
+assert(/ant-page-header-heading-extra>\.ant-space\{[^}]*flex-wrap:wrap/.test(css), 'Page action toolbar must wrap on narrow screens');

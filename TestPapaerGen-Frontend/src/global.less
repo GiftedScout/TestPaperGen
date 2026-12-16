@@ -81,3 +81,7 @@ a { color: var(--primary); }
   .ant-page-header-heading-title { white-space: normal; overflow: visible; }
   .ant-page-header-heading-sub-title { max-width: 100%; margin-right: 0; }
 }
+
+/* Antd PageHeader wraps extra actions in a non-wrapping Space by default. */
+.ant-page-header-heading-extra { max-width: 100%; }
+.ant-page-header-heading-extra > .ant-space { flex-wrap: wrap; max-width: 100%; }
