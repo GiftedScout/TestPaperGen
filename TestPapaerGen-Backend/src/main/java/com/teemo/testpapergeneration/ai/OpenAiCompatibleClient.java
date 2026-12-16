@@ -279,6 +279,11 @@ public class OpenAiCompatibleClient implements AiClient {
         return t;
     }
 
+    /** 任务包 A 答案反推提示词拼装使用：空值安全拼接 */
+    private String nullToEmpty(String s) {
+        return s == null ? "" : s;
+    }
+
     /** 鉴权失败、地址错误重试没有意义；空返回、限流、5xx、网络抖动值得重试 */
     private boolean retryable(String message) {
         if (message == null) {

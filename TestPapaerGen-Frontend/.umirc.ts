@@ -4,11 +4,15 @@ const tokens = require('./src/theme/tokens.json');
 export default defineConfig({
   // 加速构建
   // Development proxy is opt-in and uses the same relative API URLs as production.
-  proxy: process.env.BACKEND_URL ? Object.fromEntries([
-    "/aiAnalysis", "/login", "/logout", "/registered", "/get", "/insert", "/delete",
-    "/update", "/upload", "/search", "/randomSelect", "/geneticSelect", "/questionGen",
-    "/reExport", "/export", "/passApply", "/permission_denied"
-  ].map(path => [path, { target: process.env.BACKEND_URL, changeOrigin: false }])) : {},
+  // Task A appends its new API prefixes here; /ws/exam needs WebSocket upgrade.
+  proxy: process.env.BACKEND_URL ? {
+    ...Object.fromEntries([
+      "/aiAnalysis", "/login", "/logout", "/registered", "/get", "/insert", "/delete",
+      "/update", "/upload", "/search", "/randomSelect", "/geneticSelect", "/questionGen",
+      "/reExport", "/export", "/passApply", "/permission_denied", "/exam"
+    ].map(path => [path, { target: process.env.BACKEND_URL, changeOrigin: false }])),
+    "/ws/exam": { target: process.env.BACKEND_URL, ws: true, changeOrigin: false },
+  } : {},
   // cdn目录
   publicPath: "/",
 
