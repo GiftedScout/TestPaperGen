@@ -77,7 +77,7 @@ PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `exam_publish` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `test_paper_uid` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '试卷唯一标识（QuestionGenHistory.test_paper_uid）',
+  `test_paper_uid` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '试卷唯一标识（QuestionGenHistory.test_paper_uid）',
   `test_paper_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '试卷名称快照',
   `publisher` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '发布教师用户名',
   `target_scope` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'students' COMMENT '发布范围：students 指定学生 / all 全班',
@@ -89,6 +89,11 @@ CREATE TABLE IF NOT EXISTS `exam_publish` (
   KEY `idx_exam_publish_publisher` (`publisher`),
   KEY `idx_exam_publish_paper` (`test_paper_uid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='试卷发布记录';
+
+-- 实际试卷 UID 约 119 字符（TestPaperExport_xxx.docx_xxx_时间戳），与 questiongenhistory / testpapergenhistory 对齐为 255；
+-- 对已按旧脚本建表的库同样生效，可重复执行。
+ALTER TABLE `exam_publish`
+  MODIFY COLUMN `test_paper_uid` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '试卷唯一标识（QuestionGenHistory.test_paper_uid）';
 
 -- ------------------------------------------------------------
 -- 4、学生提交状态（发布时即为每个目标学生建一行 assigned）

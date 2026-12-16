@@ -84,38 +84,46 @@ public class LoginController {
     // 获取申请注册的用户
     @GetMapping(value = "/getApplyUser", produces = "text/plain;charset=UTF-8")
     public String getApplyUser(HttpSession httpSession) {
-        Object user_role = httpSession.getAttribute("user_role");
-        if (!user_role.toString().equals("admin")) return myJsonResponse.make403Resp(MyJsonResponse.default_403_response);
+        if (!isAdmin(httpSession)) return myJsonResponse.make403Resp(MyJsonResponse.default_403_response);
         List<User> applyUser = userMapper.getApplyUser();
         return myJsonResponse.make200Resp(MyJsonResponse.default_200_response, applyUser);
     }
 
-    // 获取所有用户账户
+    // 获取所有用户账户（仅管理员）
     @GetMapping(value = "/getAllUser", produces = "text/plain;charset=UTF-8")
-    public String getAllUser() {
+    public String getAllUser(HttpSession httpSession) {
+        if (!isAdmin(httpSession)) return myJsonResponse.make403Resp(MyJsonResponse.default_403_response);
         List<User> allUser = userMapper.getAllUser();
         return myJsonResponse.make200Resp(MyJsonResponse.default_200_response, allUser);
     }
 
-    // 删除用户
+    // 删除用户（仅管理员）
     @GetMapping(value = "/deleteUser", produces = "text/plain;charset=UTF-8")
-    public String deleteUser(@RequestParam("username") String username) {
+    public String deleteUser(@RequestParam("username") String username, HttpSession httpSession) {
+        if (!isAdmin(httpSession)) return myJsonResponse.make403Resp(MyJsonResponse.default_403_response);
         Integer integer = userMapper.deleteUser(username);
         return myJsonResponse.make200Resp(MyJsonResponse.default_200_response, integer);
     }
 
-    // 通过申请
+    // 通过申请（仅管理员）
     @GetMapping(value = "/passApply", produces = "text/plain;charset=UTF-8")
-    public String passApply(@RequestParam("username") String username) {
+    public String passApply(@RequestParam("username") String username, HttpSession httpSession) {
+        if (!isAdmin(httpSession)) return myJsonResponse.make403Resp(MyJsonResponse.default_403_response);
         Integer integer = userMapper.passApply(username);
         return myJsonResponse.make200Resp(MyJsonResponse.default_200_response, integer);
     }
 
-    // 删除申请
+    // 删除申请（仅管理员）
     @GetMapping(value = "/deleteApply", produces = "text/plain;charset=UTF-8")
-    public String deleteApply(@RequestParam("username") String username) {
+    public String deleteApply(@RequestParam("username") String username, HttpSession httpSession) {
+        if (!isAdmin(httpSession)) return myJsonResponse.make403Resp(MyJsonResponse.default_403_response);
         Integer integer = userMapper.deleteApply(username);
         return myJsonResponse.make200Resp(MyJsonResponse.default_200_response, integer);
+    }
+
+    private boolean isAdmin(HttpSession httpSession) {
+        Object role = httpSession == null ? null : httpSession.getAttribute("user_role");
+        return role != null && "admin".equals(role.toString());
     }
 
 }

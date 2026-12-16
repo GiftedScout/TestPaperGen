@@ -431,7 +431,8 @@ public class ExamService {
             view.setYourAnswer(answer == null ? "" : answer.getAnswer_raw());
             view.setJudgeResult(answer == null ? ExamAnswer.RESULT_PENDING : answer.getJudge_result());
             view.setScoreAwarded(answer == null ? 0.0 : answer.getScore_awarded());
-            if (category != AnswerJudge.Category.SUBJECTIVE) {
+            // 与提交判分口径一致：未确认的客观题不计分，也不计入客观题满分
+            if (category != AnswerJudge.Category.SUBJECTIVE && confirmed) {
                 objectivePossible += history.getScore() == null ? 0.0 : history.getScore();
             }
             if (confirmed) {

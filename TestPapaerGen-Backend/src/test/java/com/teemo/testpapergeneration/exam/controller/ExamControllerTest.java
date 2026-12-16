@@ -287,7 +287,10 @@ class ExamControllerTest {
         JSONObject result = json(asStudent(get("/exam/student/papers/1/result")));
 
         assertEquals(200, result.getIntValue("code"));
-        JSONArray questions = result.getJSONObject("data").getJSONArray("questions");
+        JSONObject data = result.getJSONObject("data");
+        JSONArray questions = data.getJSONArray("questions");
+        // 未确认的客观题（第 3 题，5 分）不计入客观题满分，与提交判分口径一致
+        assertEquals(5.0, data.getDoubleValue("objectivePossible"), 0.001);
         assertEquals("A", questions.getJSONObject(0).getString("correctAnswer"));
         assertEquals("解析1", questions.getJSONObject(0).getString("analysis"));
         assertEquals("A", questions.getJSONObject(0).getString("correctAnswer"));
