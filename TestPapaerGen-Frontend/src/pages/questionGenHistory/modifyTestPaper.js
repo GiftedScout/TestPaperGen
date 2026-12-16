@@ -1,18 +1,7 @@
+import tokens from '../../theme';
 import React from 'react';
-import {
-    Button,
-    Checkbox,
-    Input,
-    Divider,
-    Dropdown,
-    Menu,
-    Modal,
-    Popconfirm,
-    Popover,
-    Select,
-    Table,
-    Upload, AutoComplete, Tooltip
-} from "antd";
+import { Button, Checkbox, Input, Divider, Dropdown, Menu, Modal, Popconfirm, Popover, Select, Upload, AutoComplete, Tooltip } from 'antd';
+import { DataTable as Table } from '../../components/platform';
 import {PlusCircleOutlined, DeleteOutlined, CheckCircleOutlined, CloseCircleOutlined, CheckOutlined, CloseOutlined, UndoOutlined} from '@ant-design/icons';
 import moment from 'moment';
 import style from '../questionBank/index.less';
@@ -140,9 +129,9 @@ class ModifyTestPaper extends React.Component {
                 // 控制题目显示的样式
                 const style = () => {
                     // 如果被删除了就显示删除线
-                    if (value.deleted_flag && !value.new_flag) return {textDecoration: "line-through", color: "#AAA", borderLeft: "0.35rem solid #CCC"}
+                    if (value.deleted_flag && !value.new_flag) return {textDecoration: "line-through", color: tokens.muted, borderLeft: "0.35rem solid var(--border)"}
                     // 如果是新增的题目，就标绿
-                    if (!value.deleted_flag && value.new_flag && value.create_done) return {borderLeft: "0.35rem solid #5cb85c"}
+                    if (!value.deleted_flag && value.new_flag && value.create_done) return {borderLeft: "0.35rem solid var(--primary)"}
                 }
                 const delBtn = !value.deleted_flag ?
                     <Button onClick={this.delBtn.bind(this, index)} type="link" danger icon={<DeleteOutlined />}>{`删除`}</Button> :
@@ -185,13 +174,13 @@ class ModifyTestPaper extends React.Component {
                    style={{}}
             >
                 <div style={{marginBottom: "1rem", paddingRight: "3rem", display: "flex", alignItems: "center", justifyContent: "right"}}>
-                    <Button onClick={this.props.changeVisible} type="primary" icon={<CloseCircleOutlined />} danger style={{margin: "0 10px"}}>放弃更改</Button>
-                    <Button onClick={this.saveBtn} type="primary" icon={<CheckCircleOutlined />} style={{margin: "0 10px"}}>保存更改</Button>
+                    <Button onClick={this.props.changeVisible} type="primary" icon={<CloseCircleOutlined />} danger style={{margin: "0 var(--spacing10)"}}>放弃更改</Button>
+                    <Button onClick={this.saveBtn} type="primary" icon={<CheckCircleOutlined />} style={{margin: "0 var(--spacing10)"}}>保存更改</Button>
                 </div>
                 {/*试卷显示 加点特效 阴影 不灵不灵*/}
                 <article style={{width: "90%", margin: "0 auto", padding: "2.5rem", boxShadow: "0px 5px 10px 0px gray", backgroundColor: "white"}}>
                     <h1 style={{textAlign: "center", fontSize: "1.4rem"}}>{this.props.record?.test_paper_name}.docx</h1>
-                    <p style={{fontSize: "0.75rem", color: "#888", textAlign: "right"}}>组卷时间：{moment(this.props.record?.update_time).format('YYYY-MM-DD HH:mm:ss')}</p>
+                    <p style={{fontSize: "0.75rem", color: tokens.muted, textAlign: "right"}}>组卷时间：{moment(this.props.record?.update_time).format('YYYY-MM-DD HH:mm:ss')}</p>
                     <div style={{marginTop: "2rem"}}>
                         {this.state.loading ? skeleton : renderAllQuestion()}
                     </div>
@@ -288,7 +277,7 @@ class SearchTopic extends React.Component {
 
         return <div style={{display: "flex", flexWrap: "nowrap"}}>
             <span>{`${this.props.index + 1}、`}</span>
-            <Select value={this.state.selectedTopicType} onChange={changeSelectedValue} style={{ width: '20%', marginRight: "5px" }}>
+            <Select value={this.state.selectedTopicType} onChange={changeSelectedValue} style={{ width: '20%', marginRight: "var(--spacing5)" }}>
                 {options_1}
             </Select>
             <Tooltip title="输入的题目不正确" visible={this.state.unCorrectMsg}>
@@ -303,8 +292,8 @@ class SearchTopic extends React.Component {
                     status={this.state.unCorrectMsg ? "error" : null}
                 />
             </Tooltip>
-            <Button onClick={this.onOk} type="primary" style={{ marginLeft: "5px" }} icon={<CheckOutlined />}></Button>
-            <Button onClick={this.props.onCancel.bind(this, this.props.index)} type="danger" style={{ marginLeft: "5px" }} icon={<CloseOutlined />}></Button>
+            <Button onClick={this.onOk} type="primary" style={{ marginLeft: "var(--spacing5)" }} icon={<CheckOutlined />}></Button>
+            <Button onClick={this.props.onCancel.bind(this, this.props.index)} type="danger" style={{ marginLeft: "var(--spacing5)" }} icon={<CloseOutlined />}></Button>
         </div>
     }
 }

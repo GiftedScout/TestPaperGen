@@ -1,3 +1,4 @@
+import tokens from '../../theme';
 import React from 'react';
 import { connect, history } from 'umi';
 import {
@@ -85,7 +86,7 @@ class OverViewModal extends React.Component {
             itemStyle: {
               shadowBlur: 10,
               shadowOffsetX: 0,
-              shadowColor: 'rgba(0, 0, 0, 0.5)'
+              shadowColor: tokens.shadow
             }
           }
         }
@@ -128,7 +129,7 @@ class OverViewModal extends React.Component {
             itemStyle: {
               shadowBlur: 10,
               shadowOffsetX: 0,
-              shadowColor: 'rgba(0, 0, 0, 0.5)'
+              shadowColor: tokens.shadow
             }
           }
         }
@@ -165,10 +166,10 @@ class OverViewModal extends React.Component {
         type: 'bar',
         showBackground: false,
         itemStyle: {
-          color: '#1890ff'
+          color: tokens.primary
         },
         backgroundStyle: {
-          color: 'rgba(220, 220, 220, 0.8)'
+          color: tokens.chartMuted
         }
       }]
     }

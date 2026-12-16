@@ -1,3 +1,4 @@
+import tokens from '../../theme';
 import React from 'react';
 import { connect } from 'umi';
 import { Button, Descriptions, Divider, Drawer, PageHeader, Popconfirm, Progress, Tag } from 'antd';
@@ -63,7 +64,7 @@ class ReportDrawer extends React.Component {
             itemStyle: {
               shadowBlur: 10,
               shadowOffsetX: 0,
-              shadowColor: 'rgba(0, 0, 0, 0.5)'
+              shadowColor: tokens.shadow
             }
           }
         }
@@ -112,7 +113,7 @@ class ReportDrawer extends React.Component {
             itemStyle: {
               shadowBlur: 10,
               shadowOffsetX: 0,
-              shadowColor: 'rgba(0, 0, 0, 0.5)'
+              shadowColor: tokens.shadow
             }
           }
         }
@@ -156,7 +157,7 @@ class ReportDrawer extends React.Component {
             itemStyle: {
               shadowBlur: 10,
               shadowOffsetX: 0,
-              shadowColor: 'rgba(0, 0, 0, 0.5)'
+              shadowColor: tokens.shadow
             }
           }
         }
@@ -188,7 +189,7 @@ class ReportDrawer extends React.Component {
         <div className={style.flex_middle}>
           <span className={style.text_two_side_padding}>难度1</span>
           <Progress percent={(this.props.reportDifficulty / 5 * 100).toFixed(2)}
-                    strokeColor={{ '0%': '#00ff00', '100%': '#901300', }}
+                    strokeColor={{ '0%': tokens.primary, '100%': tokens.danger, }}
                     showInfo={false}
                     style={{width: '60%'}}
           />

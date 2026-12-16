@@ -52,6 +52,22 @@ public class AiConfig {
                     + "【题目】{topic}"
                     + "【答案】{answer}";
 
+    private String systemPrompt = "你是一名严谨的高校教师，擅长编写简明准确的试题解析。";
+    private int maxAttempts = 3;
+    public String getSystemPrompt() { return systemPrompt; }
+    public void setSystemPrompt(String value) { systemPrompt = value; }
+    public int getMaxAttempts() { return maxAttempts; }
+    public void setMaxAttempts(int value) { maxAttempts = value; }
+
+    public synchronized AiConfig snapshot() {
+        AiConfig copy = new AiConfig();
+        org.springframework.beans.BeanUtils.copyProperties(this, copy);
+        return copy;
+    }
+    public synchronized void replaceWith(AiConfig next) {
+        org.springframework.beans.BeanUtils.copyProperties(next, this);
+    }
+
     public boolean isEnabled() {
         return enabled;
     }

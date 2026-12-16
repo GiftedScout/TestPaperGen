@@ -44,6 +44,29 @@ public class AiAnalysisService {
         this.aiClient = aiClient;
     }
 
+    @Autowired(required = false)
+    private AiSettingsManager settings;
+
+    public JSONObject configuration() { return settings == null ? status() : settings.view(); }
+    public JSONObject saveSettings(JSONObject patch, String actor) throws AiException {
+        if (settings != null) return settings.update(patch, actor, null);
+        // Standalone tests/embedded callers retain the old non-persistent constructor behavior.
+        aiConfig.replaceWith(AiSettingsSchema.apply(aiConfig, patch));
+        return status();
+    }
+    public JSONObject resetSettings(List<String> fields, String actor) throws AiException {
+        if (settings == null) throw new AiException("持久化配置服务尚未初始化");
+        return settings.update(null, actor, fields == null ? AiSettingsSchema.KEYS : fields);
+    }
+    public JSONObject preview(Integer id, String template, String systemPrompt) throws AiException {
+        QuestionBank question = loadQuestion(id);
+        AiConfig current = aiConfig.snapshot();
+        JSONObject result = new JSONObject();
+        result.put("system", systemPrompt == null ? current.getSystemPrompt() : systemPrompt);
+        result.put("user", AiSettingsSchema.prompt(template == null ? current.getPromptTemplate() : template, question));
+        return result;
+    }
+
     /**
      * 生成并保存单题解析。
      *
@@ -78,7 +101,7 @@ public class AiAnalysisService {
                 item.put("error", e.getMessage());
             } catch (Exception e) {
                 item.put("success", false);
-                item.put("error", "系统异常：" + e.getMessage());
+                item.put("error", "系统异常，请稍后重试");
             }
             results.add(item);
         }
@@ -123,8 +146,8 @@ public class AiAnalysisService {
 
     /**
      * 运行时更新 AI 配置。
-     * 仅修改内存中的 AiConfig 单例，立即对 OpenAiCompatibleClient 生效；
-     * 不写数据库、不写文件，进程重启后回落到 application.yml / 环境变量。
+     * 通过统一配置服务原子保存，立即对 OpenAiCompatibleClient 生效；
+     * 不写数据库；Spring 运行时加密持久化并保留审计，独立构造的测试实例仅内存。
      *
      * @param enabled 模块开关，null 表示保持原值
      * @param baseUrl 接口地址，null/空表示保持原值
@@ -135,35 +158,12 @@ public class AiAnalysisService {
      */
     public JSONObject updateRuntimeConfig(Boolean enabled, String baseUrl, String model, String apiKey)
             throws AiException {
-        String nextBaseUrl = trimToNull(baseUrl);
-        String nextModel = trimToNull(model);
-        String nextKey = trimToNull(apiKey);
-        boolean nextEnabled = enabled != null ? enabled.booleanValue() : aiConfig.isEnabled();
-
-        if (nextBaseUrl != null && !nextBaseUrl.matches("^https?://.+")) {
-            throw new AiException("接口地址必须以 http:// 或 https:// 开头");
-        }
-        if (nextEnabled) {
-            String effectiveKey = nextKey != null ? nextKey : aiConfig.getApiKey();
-            if (effectiveKey == null || effectiveKey.trim().isEmpty()) {
-                throw new AiException("启用 AI 前请先填写 API Key");
-            }
-            String effectiveModel = nextModel != null ? nextModel : aiConfig.getModel();
-            if (effectiveModel == null || effectiveModel.trim().isEmpty()) {
-                throw new AiException("模型名称不能为空");
-            }
-        }
-
-        if (nextBaseUrl != null) {
-            aiConfig.setBaseUrl(nextBaseUrl);
-        }
-        if (nextModel != null) {
-            aiConfig.setModel(nextModel);
-        }
-        if (nextKey != null) {
-            aiConfig.setApiKey(nextKey);
-        }
-        aiConfig.setEnabled(nextEnabled);
+        JSONObject patch = new JSONObject();
+        if (enabled != null) patch.put("enabled", enabled);
+        if (baseUrl != null) patch.put("baseUrl", baseUrl);
+        if (model != null) patch.put("model", model);
+        if (apiKey != null) patch.put("apiKey", apiKey);
+        saveSettings(patch, "admin");
         return status();
     }
 
@@ -190,6 +190,7 @@ public class AiAnalysisService {
             return ret;
         }
 
+        try { AiSettingsSchema.validateUrl(url); } catch (AiException e) { ret.put("ok", false); ret.put("error", e.getMessage()); return ret; }
         long start = System.currentTimeMillis();
         try {
             String reply = aiClient.ping(url, key, m);
@@ -216,6 +217,7 @@ public class AiAnalysisService {
         if (url == null || !url.matches("^https?://.+")) {
             throw new AiException("接口地址必须以 http:// 或 https:// 开头");
         }
+        AiSettingsSchema.validateUrl(url);
         return aiClient.listModels(url, key);
     }
 

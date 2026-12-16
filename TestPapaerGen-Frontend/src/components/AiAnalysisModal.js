@@ -1,3 +1,4 @@
+import tokens from '../theme';
 import React from 'react';
 import { Alert, Button, Input, message, Modal, Spin, Tag } from 'antd';
 import moment from 'moment';
@@ -116,13 +117,13 @@ class AiAnalysisModal extends React.Component {
               showIcon
               message="解析生成失败"
               description={error}
-              style={{ marginBottom: 12 }}
+              style={{ marginBottom: 'var(--spaceSm)' }}
             />
           ) : null}
-          <div style={{ marginBottom: 12 }}>
+          <div style={{ marginBottom: 'var(--spaceSm)' }}>
             <Tag color="blue">{question ? question.topic_type : ''}</Tag>
             {question && question.analysis_status === 1 && question.analysis_update_time ?
-              <span style={{ color: '#666', fontSize: '0.85em' }}>
+              <span style={{ color: tokens.muted, fontSize: '0.85em' }}>
                 更新于 {moment(question.analysis_update_time).format('YYYY-MM-DD HH:mm:ss')}
               </span> : null}
           </div>
@@ -136,20 +137,20 @@ class AiAnalysisModal extends React.Component {
           ) : (
             <div style={{
               minHeight: 120,
-              padding: '12px 16px',
-              background: '#fafafa',
-              border: '1px solid #f0f0f0',
+              padding: 'var(--spacing12) var(--spacing16)',
+              background: tokens.background,
+              border: '1px solid var(--border)',
               borderRadius: 4,
               whiteSpace: 'pre-wrap',
               lineHeight: 1.8,
             }}>
               {hasAnalysis ? currentText :
-                <span style={{ color: '#999' }}>暂无解析，点击「AI 生成解析」一键生成。</span>}
+                <span style={{ color: tokens.muted }}>暂无解析，点击「AI 生成解析」一键生成。</span>}
             </div>
           )}
           {editing ? (
-            <div style={{ marginTop: 12, textAlign: 'right' }}>
-              <Button style={{ marginRight: 8 }} onClick={() => this.setState({ editing: false, draft: question ? (question.analysis || '') : '' })}>
+            <div style={{ marginTop: 'var(--spaceSm)', textAlign: 'right' }}>
+              <Button style={{ marginRight: 'var(--spaceSm)' }} onClick={() => this.setState({ editing: false, draft: question ? (question.analysis || '') : '' })}>
                 取消
               </Button>
               <Button type="primary" loading={saving} onClick={this.handleSave}>保存</Button>

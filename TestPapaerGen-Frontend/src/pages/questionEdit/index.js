@@ -1,20 +1,7 @@
 import React from 'react';
 import { connect, history } from "umi";
-import {
-  Badge,
-  Button,
-  Checkbox,
-  Form,
-  Input,
-  InputNumber,
-  Modal,
-  PageHeader,
-  Radio,
-  Select,
-  Table,
-  Tag,
-  Upload
-} from "antd";
+import { Badge, Button, Checkbox, Form, Input, InputNumber, Modal, PageHeader, Radio, Select, Tag, Upload } from 'antd';
+import { DataTable as Table } from '../../components/platform';
 import { CheckOutlined, FileAddOutlined, PieChartOutlined, CloudUploadOutlined } from "@ant-design/icons";
 import * as myUtils from '../../utils/myUtils';
 import style from './index.less';
@@ -294,7 +281,7 @@ class ImportWizard extends React.Component {
              footer={null}
              width={'600px'}
       >
-        <div style={{display: "flex", alignItems: "center", justifyContent: "center", margin: "20px auto"}}>
+        <div style={{display: "flex", alignItems: "center", justifyContent: "center", margin: "var(--spacing20) auto"}}>
           <Upload name="file"
                   accept=".xlsx"
                   multiple={false}
@@ -318,7 +305,7 @@ class ImportWizard extends React.Component {
         >
           是否清空原来的题库？
         </Checkbox>
-        <Button style={{display: "block", margin: "20px auto"}}
+        <Button style={{display: "block", margin: "var(--spacing20) auto"}}
                 icon={<CloudUploadOutlined />}
                 type="primary"
                 loading={this.state.uploadBtnLoading}

@@ -28,36 +28,33 @@ public class OpenAiCompatibleClient implements AiClient {
 
     private static final Logger log = LoggerFactory.getLogger(OpenAiCompatibleClient.class);
 
-    /** 单次解析最多尝试次数：兼容中转网关偶发返回空内容 */
-    private static final int MAX_ATTEMPTS = 3;
-
     private final AiConfig aiConfig;
 
-    private final RestTemplate restTemplate;
-
     @Autowired
-    public OpenAiCompatibleClient(AiConfig aiConfig) {
-        this.aiConfig = aiConfig;
+    public OpenAiCompatibleClient(AiConfig aiConfig) { this.aiConfig = aiConfig; }
+
+    private RestTemplate transport(long timeout) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout((int) aiConfig.getTimeoutMs());
-        factory.setReadTimeout((int) aiConfig.getTimeoutMs());
-        this.restTemplate = new RestTemplate(factory);
+        factory.setConnectTimeout((int) timeout);
+        factory.setReadTimeout((int) timeout);
+        return new RestTemplate(factory);
     }
 
     @Override
     public String generateAnalysis(QuestionBank question) throws AiException {
+        AiConfig aiConfig = this.aiConfig.snapshot();
         if (aiConfig.getApiKey() == null || aiConfig.getApiKey().trim().isEmpty()) {
             throw new AiException("AI 接口未配置 apiKey，请在「AI 配置」页填写或通过环境变量 AI_API_KEY 注入");
         }
         AiException lastError = null;
-        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+        for (int attempt = 1; attempt <= aiConfig.getMaxAttempts(); attempt++) {
             try {
-                return requestAnalysis(question);
+                return requestAnalysis(question, aiConfig);
             } catch (AiException e) {
                 lastError = e;
-                log.warn("AI 解析生成失败（第 {}/{} 次）：{}", attempt, MAX_ATTEMPTS, e.getMessage());
+                log.warn("AI 解析生成失败（第 {}/{} 次）：{}", attempt, aiConfig.getMaxAttempts(), e.getMessage());
                 // 鉴权/地址类错误重试无意义，直接返回
-                if (!retryable(e.getMessage()) || attempt == MAX_ATTEMPTS) {
+                if (!retryable(e.getMessage()) || attempt == aiConfig.getMaxAttempts()) {
                     break;
                 }
                 sleepQuietly(500L * attempt);
@@ -118,7 +115,7 @@ public class OpenAiCompatibleClient implements AiClient {
     }
 
     /** 一次完整的模型调用：构造请求 -> 发送 -> 解析 choices[0].message.content */
-    private String requestAnalysis(QuestionBank question) throws AiException {
+    private String requestAnalysis(QuestionBank question, AiConfig aiConfig) throws AiException {
         // 1、构造请求体
         JSONObject body = new JSONObject();
         body.put("model", aiConfig.getModel());
@@ -127,10 +124,10 @@ public class OpenAiCompatibleClient implements AiClient {
         JSONArray messages = new JSONArray();
         JSONObject systemMessage = new JSONObject();
         systemMessage.put("role", "system");
-        systemMessage.put("content", "你是一名严谨的高校教师，擅长编写简明准确的试题解析。");
+        systemMessage.put("content", aiConfig.getSystemPrompt());
         JSONObject userMessage = new JSONObject();
         userMessage.put("role", "user");
-        userMessage.put("content", buildPrompt(question));
+        userMessage.put("content", AiSettingsSchema.prompt(aiConfig.getPromptTemplate(), question));
         messages.add(systemMessage);
         messages.add(userMessage);
         body.put("messages", messages);
@@ -142,12 +139,12 @@ public class OpenAiCompatibleClient implements AiClient {
         HttpEntity<String> entity = new HttpEntity<String>(body.toJSONString(), headers);
         String responseBody;
         try {
-            responseBody = restTemplate.postForObject(
-                    aiConfig.getBaseUrl() + "/chat/completions", entity, String.class);
+            responseBody = transport(aiConfig.getTimeoutMs()).postForObject(
+                    trimTrailingSlash(aiConfig.getBaseUrl()) + "/chat/completions", entity, String.class);
         } catch (HttpStatusCodeException e) {
             throw new AiException(friendly(e.getStatusCode().value(), e.getResponseBodyAsString()), e);
         } catch (RestClientException e) {
-            throw new AiException("大模型接口调用失败（网络异常或超时）：" + e.getMessage(), e);
+            throw new AiException("地址不可达或请求超时，请检查地址、网络与超时配置", e);
         }
 
         // 3、解析响应，格式不稳定时抛出 AiException，由上层给出友好提示
@@ -162,30 +159,19 @@ public class OpenAiCompatibleClient implements AiClient {
                     : choice.getJSONObject("message").getString("content");
             String finishReason = choice.getString("finish_reason");
             if (content == null || content.trim().isEmpty()) {
-                throw new AiException("大模型返回内容为空（finish_reason=" + finishReason
-                        + "），可能是网关限流或模型不支持该请求，请重试或更换模型。原始响应："
-                        + brief(responseBody));
+                throw new AiException("大模型返回内容为空，请重试或检查模型支持情况");
             }
             return content.trim();
         } catch (AiException e) {
             throw e;
         } catch (Exception e) {
-            throw new AiException("大模型返回格式解析失败：" + e.getMessage(), e);
+            throw new AiException("大模型返回格式错误，请检查接口协议", e);
         }
-    }
-
-    /** 按配置模板填充提示词 */
-    private String buildPrompt(QuestionBank question) {
-        String prompt = aiConfig.getPromptTemplate();
-        prompt = prompt.replace("{topicType}", nullToEmpty(question.getTopic_type()));
-        prompt = prompt.replace("{topic}", nullToEmpty(question.getTopic()));
-        prompt = prompt.replace("{answer}", nullToEmpty(question.getAnswer()));
-        return prompt;
     }
 
     /**
      * 连通性测试：发一次最小 chat 请求（max_tokens=1），验证地址、密钥、模型三者可用。
-     * 与正式生成共用同一个 RestTemplate 超时约束（15s）。
+     * 使用当前运行配置的超时约束。
      */
     public String ping(String baseUrl, String apiKey, String model) throws AiException {
         JSONObject body = new JSONObject();
@@ -204,12 +190,12 @@ public class OpenAiCompatibleClient implements AiClient {
             JSONObject json = JSONObject.parseObject(responseBody);
             JSONArray choices = json.getJSONArray("choices");
             if (choices == null || choices.isEmpty()) {
-                return "connected";
+                throw new AiException("模型返回格式错误：缺少 choices");
             }
             String content = choices.getJSONObject(0).getJSONObject("message").getString("content");
-            return content == null ? "connected" : content;
-        } catch (Exception e) {
-            return "connected";
+            return "connected"; // Do not echo arbitrary upstream content from a credential probe.
+        } catch (AiException e) { throw e; } catch (Exception e) {
+            throw new AiException("模型返回格式错误，请检查兼容接口地址");
         }
     }
 
@@ -222,12 +208,12 @@ public class OpenAiCompatibleClient implements AiClient {
         headers.setBearerAuth(apiKey);
         String responseBody;
         try {
-            responseBody = restTemplate.exchange(url, HttpMethod.GET,
+            responseBody = transport(aiConfig.getTimeoutMs()).exchange(url, HttpMethod.GET,
                     new HttpEntity<Void>(headers), String.class).getBody();
         } catch (HttpStatusCodeException e) {
             throw new AiException(friendly(e.getStatusCode().value(), e.getResponseBodyAsString()), e);
         } catch (RestClientException e) {
-            throw new AiException("无法连接模型服务（网络异常或超时）：" + e.getMessage(), e);
+            throw new AiException("地址不可达或请求超时，请检查网络", e);
         }
 
         JSONArray result = new JSONArray();
@@ -244,7 +230,7 @@ public class OpenAiCompatibleClient implements AiClient {
                 }
             }
         } catch (Exception e) {
-            throw new AiException("模型列表解析失败：" + e.getMessage(), e);
+            throw new AiException("模型列表返回格式错误", e);
         }
         return result;
     }
@@ -255,15 +241,15 @@ public class OpenAiCompatibleClient implements AiClient {
         headers.setBearerAuth(apiKey);
         HttpEntity<String> entity = new HttpEntity<String>(body, headers);
         try {
-            return restTemplate.postForObject(trimTrailingSlash(baseUrl) + path, entity, String.class);
+            return transport(aiConfig.getTimeoutMs()).postForObject(trimTrailingSlash(baseUrl) + path, entity, String.class);
         } catch (HttpStatusCodeException e) {
             throw new AiException(friendly(e.getStatusCode().value(), e.getResponseBodyAsString()), e);
         } catch (RestClientException e) {
-            throw new AiException("接口调用失败（网络异常或超时）：" + e.getMessage(), e);
+            throw new AiException("地址不可达或请求超时，请检查网络", e);
         }
     }
 
-    /** 把常见 HTTP 状态转成可执行的中文提示，原文附后便于排查 */
+    /** 把常见 HTTP 状态转成可执行的中文提示，不回显上游响应体以免泄露密钥 */
     private String friendly(int status, String body) {
         String hint;
         if (status == 401) {
@@ -279,8 +265,7 @@ public class OpenAiCompatibleClient implements AiClient {
         } else {
             hint = "接口返回错误";
         }
-        String detail = brief(body);
-        return detail.isEmpty() ? hint + "（HTTP " + status + "）" : hint + "（HTTP " + status + "）：" + detail;
+        return hint + "（HTTP " + status + "）";
     }
 
     private String trimTrailingSlash(String s) {
@@ -292,19 +277,6 @@ public class OpenAiCompatibleClient implements AiClient {
             t = t.substring(0, t.length() - 1);
         }
         return t;
-    }
-
-    /** 截断错误响应，避免前端出现超长堆栈 */
-    private String brief(String s) {
-        if (s == null) {
-            return "";
-        }
-        String t = s.replaceAll("\\s+", " ").trim();
-        return t.length() > 200 ? t.substring(0, 200) + "..." : t;
-    }
-
-    private String nullToEmpty(String s) {
-        return s == null ? "" : s;
     }
 
     /** 鉴权失败、地址错误重试没有意义；空返回、限流、5xx、网络抖动值得重试 */
