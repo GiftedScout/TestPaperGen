@@ -43,19 +43,31 @@
 mysql -u root -p -e "create database if not exists test_paper_generation default charset utf8mb4"
 mysql -u root -p test_paper_generation < database/base/test_paper_generation_base.sql
 mysql -u root -p test_paper_generation < database/migrations/001_ai_analysis.sql
+mysql -u root -p test_paper_generation < database/migrations/002_task_a_exam.sql
 
-# 2. 后端（application.yml 默认 80 端口；本地建议显式指定端口）
+# 2. 后端（默认 8080，可用 SERVER_PORT 覆盖）
 cd TestPapaerGen-Backend
 mvn -DskipTests package
-DB_PASSWORD=你的密码 AI_API_KEY=sk-xxx java -jar target/test-paper-generation-3.0.0.jar --server.port=8081
+DB_PASSWORD=你的密码 AI_API_KEY=sk-xxx java -jar target/test-paper-generation-3.0.0.jar
 
-# 3. 前端（另开一个终端，开发服务器 8000）
+# 3. 前端开发服务器（另开终端，8000；接口由 dev server 代理到 8080）
 cd TestPapaerGen-Frontend
 npm install
 npm start
 ```
 
-打开 <http://localhost:8000>。数据库密码、端口、AI 密钥全部通过环境变量或命令行参数注入，见下方「配置」；不要把任何密钥写进 `application.yml` 后提交。
+开发态打开 <http://localhost:8000>。生产/局域网部署走同源方式：
+
+```bash
+# 构建前端产物
+cd TestPapaerGen-Frontend
+npm run build
+
+# 方式 A：产物放到运行目录，后端按 WEB_DIST_DIR 托管（默认 ./frontend-dist）
+# 方式 B：把 dist 内容拷进 TestPapaerGen-Backend/src/main/resources/static/ 后重新打包
+```
+
+同源部署后只暴露后端一个端口，页面与接口同源、无跨域；局域网其他机器用 `http://本机IP:8080` 访问即可。数据库密码、端口、AI 密钥全部通过环境变量或命令行参数注入，见下方「配置」；不要把任何密钥写进 `application.yml` 后提交。
 
 ### 关于启动脚本
 
@@ -63,7 +75,7 @@ npm start
 
 需要一键启动时，请按自己的环境写一个，放在本地并加入 `.gitignore`，不要提交；要交接给他人时，写清**前置条件 + 命令**，而不是附一个只在你机器上成立的脚本。
 
-> 端口注意：前端 `src/config/requestConfig.js` 目前把 `:8000` 替换为 `:8081` 生成 API 地址，因此后端需监听 **8081** 才能联调。这一硬编码已在任务包 B 中立项改造（见 [docs/11](docs/11-任务包B-平台化与体验优化.md)），改造后排 B4 时前后端端口互不约束。
+> 端口约定已统一：后端 `SERVER_PORT`（默认 8080），前端开发服务器 8000 只做代理，不再做端口字符串替换。生产同源部署时前后端共用 `SERVER_PORT` 一个入口。
 
 ## 配置
 
@@ -71,9 +83,16 @@ npm start
 
 | 变量 | 必填 | 说明 |
 |---|---|---|
+| `SERVER_PORT` | 否 | 后端监听端口，默认 `8080`；同源部署时前端与接口共用此端口 |
+| `DB_URL` | 否 | JDBC 连接串，默认 `jdbc:mysql://127.0.0.1:3306/test_paper_generation?...` |
 | `DB_USERNAME` | 否 | 数据库用户名，默认 `root` |
 | `DB_PASSWORD` | 是 | 数据库密码 |
+| `WEB_DIST_DIR` | 否 | 前端构建产物目录，默认 `./frontend-dist`；也可放进 `classpath:/static/` |
+| `CORS_ALLOWED_ORIGINS` | 否 | 仅跨来源部署时需要，逗号分隔；同源部署留空即不放开跨域 |
 | `AI_API_KEY` | 否 | 大模型 API Key；不配置则 AI 模块运行在 Mock 模式 |
+| `AI_CONFIG_DIR` | 否 | AI 配置持久化目录，默认 `~/.testpapergen`（不在 git 工作区内） |
+| `AI_CONFIG_SECRET` | 否 | 配置文件加密密钥（Base64 的 16/24/32 字节）；不配置则自动生成 `secret.key` |
+| `AI_ENABLED` 等 | 否 | 其余 `ai.*` 参数均可用 `AI_BASE_URL`、`AI_MODEL`、`AI_TIMEOUT_MS` 等环境变量覆盖 |
 
 ### AI 模块（`application.yml` → `ai.*`）
 
@@ -83,15 +102,23 @@ npm start
 | `ai.provider` | `openai-compatible` | 提供商标识 |
 | `ai.base-url` | `https://api.openai.com/v1` | OpenAI 兼容接口地址，需含 `/v1` |
 | `ai.model` | `gpt-3.5-turbo` | 模型名，建议 `deepseek-chat` |
+| `ai.api-key` | 空 | 建议通过 `AI_API_KEY` 注入，或由管理员在页面填写后加密落盘 |
 | `ai.timeout-ms` | `15000` | 连接/读取超时 |
 | `ai.max-tokens` | `1200` | 单次生成上限；提示词要求 200 字内，留余量防截断 |
 | `ai.temperature` | `0.3` | 采样温度，低温更稳定 |
 | `ai.max-analysis-length` | `2000` | 解析长度上限（字符），超出不落库 |
 | `ai.prompt-template` | 见 yml | 提示词模板，占位符 `{topicType}` `{topic}` `{answer}` |
 
-### 运行时配置的当前边界
+### 运行时配置与持久化
 
-管理员可在 `/aiConfig` 修改 `enabled / baseUrl / model / apiKey` 并立即生效，但**其余参数与提示词仍只能改 `application.yml`**，配置也**未持久化到磁盘**（重启回落）。这两项已作为任务包 B 的 B2 / B3 立项，见 [docs/11](docs/11-任务包B-平台化与体验优化.md)。
+管理员在 `/aiConfig` 可以看到并修改调用链上的**全部**参数：启用开关、接口地址、模型、密钥、超时、token 上限、采样温度、解析长度上限、提示词全文。保存后立即生效并加密写入配置文件，重启保持。
+
+- **来源优先级**：本次运行内修改 > 磁盘持久化 > 环境变量 > `application.yml`。页面每个参数都标注当前来源，启动日志也会打印生效来源摘要。
+- **加密落盘**：整份配置用 AES/GCM 加密，密钥来自 `AI_CONFIG_SECRET` 或同目录自动生成的 `secret.key`；界面、日志、变更历史均不出现明文 Key。
+- **恢复默认**：支持单项与整页恢复，恢复后重启仍为默认值。
+- **变更历史**：记录时间、操作者、改动项与旧值→新值，密钥只记「已更换」，最多保留 100 条。
+- **提示词预览**：用真实题目渲染最终发送文本，渲染逻辑与正式调用共用同一份代码。
+- **故障降级**：配置文件损坏时自动另存为 `*.corrupt-时间戳`，服务以默认配置启动并给出可读提示；磁盘不可写时明确报错并回滚内存值。
 
 完整配置与提示词调优说明见 [docs/03-AI解析模块.md](docs/03-AI解析模块.md)。
 
@@ -102,8 +129,8 @@ npm start
 | 题库答案大量为占位符 | 当前开发库 589 题中 587 题 `answer` 是 `AAAA`，**自动判题需先做答案治理**，见 [docs/10](docs/10-任务包A-学生端与判题报告.md) A0 |
 | 历史重导出无解析快照 | 重导出读取当前题库内容与解析，题库更新会反映到历史试卷 |
 | 批量生成为顺序执行 | 耗时 ≈ 题数 × 单次耗时，建议单批 ≤ 10 题 |
-| 运行时配置不持久化 | 重启丢失 Key，需重新填写或改用环境变量 `AI_API_KEY` |
-| 后端端口硬编码映射 | 前端按 `:8000 → :8081` 替换生成 API 地址，改端口需同步改 `requestConfig.js` |
+| 答案反推参数固定 | 答案反推使用内部固定的 `temperature=0`、`max_tokens=200`，不走页面可调参数 |
+| 前端单测无法运行 | `@umijs/test` 的既有 Babel 版本冲突未在包 B 内升级，前端以 `npm run build` 作为交付验证 |
 
 ## 文档
 
@@ -118,8 +145,10 @@ npm start
 | [docs/07-交接说明.md](docs/07-交接说明.md) | 开发环境搭建、目录速查、故障排查 |
 | [docs/08-M3导出与集成.md](docs/08-M3导出与集成.md) | M3 变更范围、参数语义与验证记录 |
 | [docs/09-人工验收手册.md](docs/09-人工验收手册.md) | A–H 八组人工验收步骤与踩坑提示 |
-| [docs/10-任务包A-学生端与判题报告.md](docs/10-任务包A-学生端与判题报告.md) | 计划中：学生端、自动判题、综合报告、局域网消息 |
-| [docs/11-任务包B-平台化与体验优化.md](docs/11-任务包B-平台化与体验优化.md) | 计划中：UI 现代化、AI 参数全量暴露、配置持久化、跨平台运行 |
+| [docs/10-任务包A-学生端与判题报告.md](docs/10-任务包A-学生端与判题报告.md) | 任务包 A：学生端、自动判题、综合报告、局域网消息 |
+| [docs/11-任务包B-平台化与体验优化.md](docs/11-任务包B-平台化与体验优化.md) | 任务包 B：UI 现代化、AI 参数全量暴露、配置持久化、跨平台运行 |
+| [docs/12-任务包A-验收记录.md](docs/12-任务包A-验收记录.md) | 任务包 A 验收记录：学生端、自动判题与综合报告 |
+| [docs/13-任务包B-验收记录.md](docs/13-任务包B-验收记录.md) | 任务包 B 验收记录：界面、参数治理、持久化与跨平台 |
 
 ## 开发规范
 
@@ -127,7 +156,7 @@ npm start
 - Commit：`<模块>: <做了什么>`，如 `ai: 新增批量生成接口`
 - 数据库变更：必须新增 `database/migrations/` 编号脚本，幂等且附回滚说明，不允许直接修改 base 脚本
 - 禁止提交：数据库密码、AI 密钥、本地配置文件（根 `.gitignore` 已屏蔽）
-- 测试：后端改动需保证 `mvn test` 全绿（当前 23 项）；前端改动需 `npx umi build` 通过
+- 测试：后端改动需保证 `mvn test` 全绿（当前 63 项）；前端改动需 `npm run build` 通过
 
 ## 许可证
 

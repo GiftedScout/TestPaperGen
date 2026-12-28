@@ -7,9 +7,15 @@
 target/
 dist/
 build/
+frontend-dist/
 
 # 依赖
 node_modules/
+
+# umi 构建缓存
+src/.umi/
+src/.umi-production/
+src/.umi-test/
 
 # IDE
 .idea/
@@ -42,3 +48,6 @@ scripts/local-*.bat
 
 # 本地运行日志
 logs/
+
+# 本地临时工具链（JDK/Maven/Node 便携包与构建日志，不入库）
+.toolchain/
