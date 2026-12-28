@@ -1,4 +1,5 @@
 import React from 'react';
+import PageHead from '../../components/PageHead';
 import { history } from 'umi';
 import {
   Alert,
@@ -6,7 +7,6 @@ import {
   Card,
   Descriptions,
   Empty,
-  PageHeader,
   Row,
   Col,
   Spin,
@@ -138,7 +138,7 @@ export default class ExamResult extends React.Component {
     if (loadError || !result) {
       return (
         <div style={{ padding: '0 30px 30px' }}>
-          <PageHeader onBack={() => history.push('/exam')} title="作答结果" />
+          <PageHead onBack={() => history.push('/exam')} title="作答结果" />
           <Alert
             type="error"
             showIcon
@@ -156,7 +156,7 @@ export default class ExamResult extends React.Component {
     const questions = Array.isArray(result.questions) ? result.questions : [];
     return (
       <div style={{ padding: '0 30px 40px' }}>
-        <PageHeader
+        <PageHead
           onBack={() => history.push('/exam')}
           title={result.paperName || '作答结果'}
           subTitle="客观题已自动判分，主观题待教师评分"

@@ -1,4 +1,5 @@
 import React from 'react';
+import PageHead from '../../components/PageHead';
 import { connect, history } from "umi";
 import {
   Badge,
@@ -8,7 +9,6 @@ import {
   Input,
   InputNumber,
   Modal,
-  PageHeader,
   Radio,
   Select,
   Table,
@@ -214,7 +214,7 @@ class QuestionEdit extends React.Component {
     };
 
     return <div>
-      <PageHeader title={this.state.isInsertMode ? '添加题目' : '正在修改'}
+      <PageHead title={this.state.isInsertMode ? '添加题目' : '正在修改'}
                   subTitle={'支持题库的增删改'}
                   extra={
                     <Button type="primary"

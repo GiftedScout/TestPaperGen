@@ -1,4 +1,6 @@
 import React from 'react';
+import PageHead from '../../components/PageHead';
+import { CHART_SHADOW } from '../../theme/chartColors';
 import { connect, history } from 'umi';
 import {
   Button,
@@ -8,7 +10,6 @@ import {
   Divider,
   Input,
   InputNumber,
-  PageHeader,
   Popover, Radio,
   Select,
   Spin,
@@ -188,7 +189,7 @@ class questionGenerator extends React.Component {
             itemStyle: {
               shadowBlur: 10,
               shadowOffsetX: 0,
-              shadowColor: 'rgba(0, 0, 0, 0.5)'
+              shadowColor: CHART_SHADOW
             }
           }
         }
@@ -272,9 +273,9 @@ class questionGenerator extends React.Component {
           this.state.geneticSelect === 1 ?
             <div>
               <Divider orientation='left' style={{fontWeight: 'bold', fontSize: '1em'}}>遗传迭代算法 「自动出题难度」与「预期难度」的方差变化</Divider>
-              <code style={{color: "#666", fontSize: "0.8em", paddingRight: "15px"}}>初始方差：{this.props.variance.length > 0 ? this.props.variance[0] : null}</code>
-              <code style={{color: "#666", fontSize: "0.8em", paddingRight: "15px"}}>方差收敛于：{this.props.variance.length > 0 ? this.props.variance[this.props.variance.length - 1] : null}</code>
-              <code style={{color: "#666", fontSize: "0.8em", paddingRight: "15px"}}>迭代次数：{this.props.variance.length}</code>
+              <code style={{color: "var(--tpg-text-muted)", fontSize: "0.8em", paddingRight: "15px"}}>初始方差：{this.props.variance.length > 0 ? this.props.variance[0] : null}</code>
+              <code style={{color: "var(--tpg-text-muted)", fontSize: "0.8em", paddingRight: "15px"}}>方差收敛于：{this.props.variance.length > 0 ? this.props.variance[this.props.variance.length - 1] : null}</code>
+              <code style={{color: "var(--tpg-text-muted)", fontSize: "0.8em", paddingRight: "15px"}}>迭代次数：{this.props.variance.length}</code>
               <ReactEcharts option={this.getVarianceEchartsOption()} id="variance" style={{ width: '100%', height: this.props.variance.length > 0 ? '250px' : '0', transition: 'all 1s' }} />
             </div> :
             null
@@ -442,7 +443,7 @@ class questionGenerator extends React.Component {
     };
 
     return <div>
-      <PageHeader title={'试题组卷' + '（当前共' + this.getAllTopicCount() + '题）'}
+      <PageHead title={'试题组卷' + '（当前共' + this.getAllTopicCount() + '题）'}
                   subTitle={'预览即将生成的试题，或调整随机抽题参数'}
                   extra={[
                     <Button type='primary' icon={<EyeOutlined />} onClick={() => {history.push("/questionGenHistory")}} key='1'>查看出题历史</Button>

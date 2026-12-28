@@ -1,4 +1,5 @@
 import React from 'react';
+import PageHead from '../../components/PageHead';
 import { history } from 'umi';
 import {
   Alert,
@@ -9,7 +10,6 @@ import {
   Empty,
   Input,
   Modal,
-  PageHeader,
   Radio,
   Spin,
   Tag,
@@ -350,7 +350,7 @@ export default class ExamAnswer extends React.Component {
           </span>
         }
       >
-        <div style={{ color: '#888', marginBottom: 8 }}>
+        <div style={{ color: 'var(--tpg-text-muted)', marginBottom: 8 }}>
           章节：{question.chapter1 || '未标注'}
           {question.chapter2 ? ` / ${question.chapter2}` : ''}
           {'　'}知识点：{question.label1 || '未标注'}
@@ -367,7 +367,7 @@ export default class ExamAnswer extends React.Component {
     const expired = this.isExpired();
     return (
       <div>
-        <PageHeader
+        <PageHead
           onBack={() => history.push('/exam')}
           title={paper.paperName || '在线作答'}
           subTitle="请在截止时间前完成并提交"
@@ -425,7 +425,7 @@ export default class ExamAnswer extends React.Component {
     if (loadError) {
       return (
         <div style={{ padding: '0 30px 30px' }}>
-          <PageHeader onBack={() => history.push('/exam')} title="在线作答" />
+          <PageHead onBack={() => history.push('/exam')} title="在线作答" />
           <Alert
             type={submittedTip ? 'info' : 'error'}
             showIcon

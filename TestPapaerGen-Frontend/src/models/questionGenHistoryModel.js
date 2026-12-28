@@ -35,9 +35,12 @@ export default {
             tmpList.push(each)
           });
           yield put({ type: 'testPaperGenHistories', payload: tmpList });
+        } else if (res && res.code !== 200 && res.code !== 403) {
+          throw new Error(res.msg || '出题历史加载失败');
         }
       } catch (e) {
-        console.log(e)
+        message.error('出题历史加载失败，请稍后重试');
+        throw e;
       }
     },
 

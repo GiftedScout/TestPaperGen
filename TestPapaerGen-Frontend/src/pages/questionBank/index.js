@@ -1,7 +1,9 @@
 import React from 'react';
+import PageHead from '../../components/PageHead';
+import DataState from '../../components/DataState';
 import { connect, history } from 'umi';
 import moment from 'moment';
-import { Badge, Button, Input, message, PageHeader, Popconfirm, Select, Table, Tag } from 'antd';
+import { Badge, Button, Input, message, Popconfirm, Select, Table, Tag } from 'antd';
 import Highlighter from 'react-highlight-words';
 import { FileAddOutlined, SearchOutlined, PieChartOutlined, ThunderboltOutlined, ApiOutlined } from '@ant-design/icons';
 import style from './index.less';
@@ -11,7 +13,6 @@ import RenderDrawer from './renderDrawer';
 import OverViewModal from './overViewModal';
 import AiAnalysisModal from '../../components/AiAnalysisModal';
 import AiBatchResultModal from '../../components/AiBatchResultModal';
-import AiConfigModal from '../../components/AiConfigModal';
 
 
 const renderTopicType = text => {
@@ -357,7 +358,7 @@ class QuestionBank extends React.Component {
       </div>
     ),
     // 配置表格上filter按钮的样式
-    filterIcon: filtered => <SearchOutlined style={{ color: filtered ? '#1890ff' : undefined }}/>,
+    filterIcon: filtered => <SearchOutlined style={{ color: filtered ? 'var(--tpg-color-primary)' : undefined }}/>,
     // 配置搜索规则，value传入
     onFilter: (value, record) =>
       record[dataIndex]
@@ -374,7 +375,7 @@ class QuestionBank extends React.Component {
     render: text =>
       this.state.searchedColumn === dataIndex ? (
         <Highlighter
-          highlightStyle={{ backgroundColor: '#ffc069', padding: 0 }}
+          highlightStyle={{ backgroundColor: 'var(--tpg-color-warning-soft)', padding: 0 }}
           searchWords={[this.state.searchText]}
           autoEscape
           textToHighlight={text.toString()}
@@ -438,7 +439,7 @@ class QuestionBank extends React.Component {
                  onChange: this.handleSelectChange,
                }}
         />
-        <span style={{color: "#666", fontSize: "0.8em"}}>控制表格显示的字段</span>
+        <span style={{color: "var(--tpg-text-muted)", fontSize: "0.8em"}}>控制表格显示的字段</span>
         <Select
           mode="multiple"
           style={{ width: '80%', margin: "20px auto 80px auto" }}
@@ -455,7 +456,7 @@ class QuestionBank extends React.Component {
 
     return <div>
       {/*标题栏*/}
-      <PageHeader title={"题库管理（当前共" + this.props.tableDataSource.length + '题）'}
+      <PageHead title={"题库管理（当前共" + this.props.tableDataSource.length + '题）'}
                   subTitle={'查看所有试题库，支持增删改查'}
                   extra={[
                     <span key="leftTop0">
@@ -463,7 +464,7 @@ class QuestionBank extends React.Component {
                     </span>,
                     this.props.user_role === 'admin' ?
                       <span style={{ margin: '0 15px' }} key="leftTopAiConfig">
-                        <Button onClick={() => this.setState({ aiConfigVisible: true })} icon={<ApiOutlined />}>AI 配置</Button>
+                        <Button onClick={() => history.push('/aiConfig')} icon={<ApiOutlined />}>AI 配置</Button>
                       </span> : null,
                     <span style={{ margin: '0 15px' }} key="leftTopBatch">
                       <Badge count={this.state.selectedRowKeys.length}>
@@ -503,24 +504,26 @@ class QuestionBank extends React.Component {
         results={this.state.batchResults}
         onCancel={this.handleBatchClose}
       />
-      {/*AI 运行时配置弹窗（管理员）*/}
-      <AiConfigModal
-        visible={this.state.aiConfigVisible}
-        onCancel={() => this.setState({ aiConfigVisible: false })}
-      />
+      {/*AI 运行时配置入口已统一到 /aiConfig 页面*/}
       {/*题库表格*/}
-      {
-        renderTable()
-      }
+      <DataState
+        loading={false}
+        error={this.props.loadError}
+        empty={false}
+        onRetry={this.initData}
+        minHeight={320}
+      >
+        {renderTable()}
+      </DataState>
     </div>;
   }
 }
 
 function mapStateToProps({ questionBank, questionGenerator, loginModel }) {
-  const { tableDataSource, eachChapterCount } = questionBank;
+  const { tableDataSource, eachChapterCount, loadError } = questionBank;
   const { testPaperGenList } = questionGenerator;
   const { user_role } = loginModel;
-  return { tableDataSource, eachChapterCount, testPaperGenList, user_role };
+  return { tableDataSource, eachChapterCount, testPaperGenList, user_role, loadError };
 }
 
 export default connect(mapStateToProps)(QuestionBank);

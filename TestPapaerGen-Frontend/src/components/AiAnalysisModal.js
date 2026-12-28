@@ -122,7 +122,7 @@ class AiAnalysisModal extends React.Component {
           <div style={{ marginBottom: 12 }}>
             <Tag color="blue">{question ? question.topic_type : ''}</Tag>
             {question && question.analysis_status === 1 && question.analysis_update_time ?
-              <span style={{ color: '#666', fontSize: '0.85em' }}>
+              <span style={{ color: 'var(--tpg-text-muted)', fontSize: '0.85em' }}>
                 更新于 {moment(question.analysis_update_time).format('YYYY-MM-DD HH:mm:ss')}
               </span> : null}
           </div>
@@ -137,14 +137,14 @@ class AiAnalysisModal extends React.Component {
             <div style={{
               minHeight: 120,
               padding: '12px 16px',
-              background: '#fafafa',
-              border: '1px solid #f0f0f0',
+              background: 'var(--tpg-bg-subtle)',
+              border: '1px solid var(--tpg-border)',
               borderRadius: 4,
               whiteSpace: 'pre-wrap',
               lineHeight: 1.8,
             }}>
               {hasAnalysis ? currentText :
-                <span style={{ color: '#999' }}>暂无解析，点击「AI 生成解析」一键生成。</span>}
+                <span style={{ color: 'var(--tpg-text-disabled)' }}>暂无解析，点击「AI 生成解析」一键生成。</span>}
             </div>
           )}
           {editing ? (

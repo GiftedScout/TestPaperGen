@@ -1,4 +1,5 @@
 import React from 'react';
+import { CHART_AXIS_LABEL, CHART_SHADOW } from '../../theme/chartColors';
 import { connect, history } from 'umi';
 import {
   Alert,
@@ -85,7 +86,7 @@ class OverViewModal extends React.Component {
             itemStyle: {
               shadowBlur: 10,
               shadowOffsetX: 0,
-              shadowColor: 'rgba(0, 0, 0, 0.5)'
+              shadowColor: CHART_SHADOW
             }
           }
         }
@@ -128,7 +129,7 @@ class OverViewModal extends React.Component {
             itemStyle: {
               shadowBlur: 10,
               shadowOffsetX: 0,
-              shadowColor: 'rgba(0, 0, 0, 0.5)'
+              shadowColor: CHART_SHADOW
             }
           }
         }
@@ -165,10 +166,10 @@ class OverViewModal extends React.Component {
         type: 'bar',
         showBackground: false,
         itemStyle: {
-          color: '#1890ff'
+          color: 'var(--tpg-color-primary)'
         },
         backgroundStyle: {
-          color: 'rgba(220, 220, 220, 0.8)'
+          color: CHART_AXIS_LABEL
         }
       }]
     }

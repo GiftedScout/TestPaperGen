@@ -1,4 +1,5 @@
 import React from 'react';
+import PageHead from '../../components/PageHead';
 import {
   Button,
   Card,
@@ -7,7 +8,6 @@ import {
   Empty,
   Input,
   Modal,
-  PageHeader,
   Row,
   Space,
   Statistic,
@@ -316,7 +316,7 @@ export default class AnswerAudit extends React.Component {
         size="small"
         title="抽检准确率"
         style={{ marginBottom: 16 }}
-        extra={<span style={{ color: '#888' }}>达标阈值 {threshold}%</span>}
+        extra={<span style={{ color: 'var(--tpg-text-muted)' }}>达标阈值 {threshold}%</span>}
       >
         {types.length === 0 ? (
           <Empty description="暂无已确认的抽检数据" />
@@ -332,9 +332,9 @@ export default class AnswerAudit extends React.Component {
                       title={item.topicType}
                       value={accuracy == null ? '—' : accuracy}
                       suffix={accuracy == null ? '' : '%'}
-                      valueStyle={low ? { color: '#cf1322' } : undefined}
+                      valueStyle={low ? { color: 'var(--tpg-color-danger)' } : undefined}
                     />
-                    <div style={{ color: '#666', marginTop: 4 }}>
+                    <div style={{ color: 'var(--tpg-text-muted)', marginTop: 4 }}>
                       已确认 {item.confirmedCount == null ? 0 : item.confirmedCount}
                       {'　'}未修改 {item.unchangedCount == null ? 0 : item.unchangedCount}
                     </div>
@@ -354,7 +354,7 @@ export default class AnswerAudit extends React.Component {
           </Row>
         )}
         {sampling && sampling.method ? (
-          <div style={{ color: '#999', marginTop: 12, fontSize: 12 }}>{sampling.method}</div>
+          <div style={{ color: 'var(--tpg-text-disabled)', marginTop: 12, fontSize: 12 }}>{sampling.method}</div>
         ) : null}
       </Card>
     );
@@ -501,7 +501,7 @@ export default class AnswerAudit extends React.Component {
 
     return (
       <div style={{ padding: '0 30px 40px' }}>
-        <PageHeader
+        <PageHead
           title="答案治理"
           subTitle="AI 只产出建议，人工确认是标准答案生效的唯一入口"
         />
@@ -524,7 +524,7 @@ export default class AnswerAudit extends React.Component {
               >
                 批量生成建议
               </Button>
-              <span style={{ color: '#888' }}>
+              <span style={{ color: 'var(--tpg-text-muted)' }}>
                 已选 {selectedRowKeys.length} 题（生成建议不会直接修改答案）
               </span>
             </Space>
@@ -555,7 +555,7 @@ export default class AnswerAudit extends React.Component {
           cancelText="取消"
           destroyOnClose
         >
-          <div style={{ marginBottom: 8, color: '#666' }}>
+          <div style={{ marginBottom: 8, color: 'var(--tpg-text-muted)' }}>
             题目：{editRecord ? editRecord.topic : ''}
           </div>
           <Input
@@ -563,7 +563,7 @@ export default class AnswerAudit extends React.Component {
             onChange={e => this.setState({ editValue: e.target.value })}
             placeholder="填写确认后的标准答案"
           />
-          <div style={{ marginTop: 8, color: '#999', fontSize: 12 }}>
+          <div style={{ marginTop: 8, color: 'var(--tpg-text-disabled)', fontSize: 12 }}>
             选择题请填选项字母组合（如 AC），判断题填「对」或「错」，填空题多空用 | 分隔。
           </div>
         </Modal>
@@ -579,7 +579,7 @@ export default class AnswerAudit extends React.Component {
           okButtonProps={{ danger: true }}
           destroyOnClose
         >
-          <div style={{ marginBottom: 8, color: '#666' }}>
+          <div style={{ marginBottom: 8, color: 'var(--tpg-text-muted)' }}>
             题目：{this.state.rejectRecord ? this.state.rejectRecord.topic : ''}
           </div>
           <Input.TextArea
@@ -610,13 +610,13 @@ export default class AnswerAudit extends React.Component {
                   <Timeline.Item key={item.id} color={config.color}>
                     <div>
                       <Tag color={config.color}>{config.text}</Tag>
-                      <span style={{ color: '#999', marginLeft: 8 }}>#{item.id}</span>
+                      <span style={{ color: 'var(--tpg-text-disabled)', marginLeft: 8 }}>#{item.id}</span>
                     </div>
                     <div>原答案：{item.oldAnswer || '—'}</div>
                     <div>建议值：{item.suggestedAnswer || '—'}（置信度 {formatConfidence(item.confidence)}，来源 {formatSource(item.source)}）</div>
                     {item.confirmedAnswer ? <div>确认值：{item.confirmedAnswer}</div> : null}
-                    {item.failReason ? <div style={{ color: '#cf1322' }}>失败原因：{item.failReason}</div> : null}
-                    <div style={{ color: '#888' }}>
+                    {item.failReason ? <div style={{ color: 'var(--tpg-color-danger)' }}>失败原因：{item.failReason}</div> : null}
+                    <div style={{ color: 'var(--tpg-text-muted)' }}>
                       创建时间：{item.createTime || '—'}
                       {item.confirmUser ? `　确认人：${item.confirmUser}` : ''}
                       {item.confirmTime ? `　确认时间：${item.confirmTime}` : ''}

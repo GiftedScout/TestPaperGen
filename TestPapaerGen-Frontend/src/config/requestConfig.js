@@ -1,2 +1,3 @@
-// 在本地用8000调试的时候生效
-export const API = window.location.origin.replace(":8000", ":8081");
+// 同源部署（任务包 B4）：页面与接口共用同一入口，前端一律使用相对路径。
+// 开发态跨端口联调由 .umirc.ts 的 proxy 转发后端接口，不再做端口字符串替换。
+export const API = '';

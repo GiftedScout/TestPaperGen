@@ -45,7 +45,7 @@ class AiBatchResultModal extends React.Component {
           <Paragraph ellipsis={{ rows: 2 }} style={{ marginBottom: 0 }}>
             {record.analysis || '已生成'}
           </Paragraph> :
-          <span style={{ color: '#ff4d4f' }}>{record.error || '未知错误'}</span>,
+          <span style={{ color: 'var(--tpg-color-danger)' }}>{record.error || '未知错误'}</span>,
       },
     ];
 

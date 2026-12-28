@@ -1,4 +1,5 @@
 import React from 'react';
+import PageHead from '../../components/PageHead';
 import {
   Button,
   Card,
@@ -8,7 +9,6 @@ import {
   Empty,
   Form,
   Modal,
-  PageHeader,
   Progress,
   Radio,
   Row,
@@ -362,7 +362,7 @@ export default class ExamManage extends React.Component {
 
     return (
       <div style={{ padding: '0 30px 40px' }}>
-        <PageHeader
+        <PageHead
           title="考试管理"
           subTitle="发布试卷并查看学生提交与班级掌握情况"
           extra={[

@@ -1,6 +1,7 @@
 import React from 'react';
+import PageHead from '../../components/PageHead';
 import { history } from 'umi';
-import { Button, Empty, PageHeader, Table, Tag, message } from 'antd';
+import { Button, Empty, Table, Tag, message } from 'antd';
 import { getStudentPapers } from '../../services/requestServices';
 
 const STATUS_MAP = {
@@ -132,7 +133,7 @@ export default class ExamList extends React.Component {
 
     return (
       <div style={{ padding: '0 30px 30px' }}>
-        <PageHeader
+        <PageHead
           title="我的考试"
           subTitle="查看已发布的试卷，在规定时间内在线作答"
           extra={[
