@@ -1,0 +1,72 @@
+/*
+ * 设计令牌（任务包 B1）
+ * 颜色、圆角、间距、字号、阴影只在这里定义；页面样式一律引用 CSS 变量，
+ * 全局搜索十六进制色值时应只在本文件与 .umirc.ts 的 antd 主题里出现。
+ */
+
+:root {
+  /* 品牌与语义色 */
+  --tpg-color-primary: #2563eb;
+  --tpg-color-primary-hover: #1d4ed8;
+  --tpg-color-primary-soft: #eff6ff;
+  --tpg-color-success: #16a34a;
+  --tpg-color-success-soft: #f0fdf4;
+  --tpg-color-warning: #d97706;
+  --tpg-color-warning-soft: #fffbeb;
+  --tpg-color-danger: #dc2626;
+  --tpg-color-danger-soft: #fef2f2;
+  --tpg-color-info: #0891b2;
+  --tpg-color-info-soft: #ecfeff;
+
+  /* 中性色 */
+  --tpg-text-strong: #111827;
+  --tpg-text: #1f2937;
+  --tpg-text-secondary: #4b5563;
+  --tpg-text-muted: #6b7280;
+  --tpg-text-disabled: #9ca3af;
+  --tpg-border: #e5e7eb;
+  --tpg-border-strong: #d1d5db;
+  --tpg-bg: #f4f6fb;
+  --tpg-bg-subtle: #f9fafb;
+  --tpg-container: #ffffff;
+  --tpg-on-primary: #ffffff;
+  --tpg-nav-bg: #0f172a;
+  --tpg-nav-text: rgba(255, 255, 255, 0.78);
+  --tpg-nav-active-bg: rgba(255, 255, 255, 0.12);
+
+  /* 圆角 */
+  --tpg-radius-sm: 6px;
+  --tpg-radius: 8px;
+  --tpg-radius-lg: 12px;
+
+  /* 间距 */
+  --tpg-space-1: 4px;
+  --tpg-space-2: 8px;
+  --tpg-space-3: 12px;
+  --tpg-space-4: 16px;
+  --tpg-space-5: 24px;
+  --tpg-space-6: 32px;
+
+  /* 字号 */
+  --tpg-font-xs: 12px;
+  --tpg-font-sm: 13px;
+  --tpg-font-base: 14px;
+  --tpg-font-lg: 16px;
+  --tpg-font-xl: 20px;
+  --tpg-font-2xl: 26px;
+
+  /* 阴影与层级 */
+  --tpg-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --tpg-shadow: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --tpg-shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.12);
+
+  /* 布局尺寸 */
+  --tpg-header-height: 60px;
+  --tpg-content-max: 1440px;
+
+  /* 登录页品牌区：集中定义，页面样式不出现散落色值 */
+  --tpg-brand-gradient: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #2563eb 100%);
+  --tpg-brand-grid-line: rgba(255, 255, 255, 0.08);
+  --tpg-brand-text: #ffffff;
+  --tpg-brand-text-soft: rgba(255, 255, 255, 0.72);
+}

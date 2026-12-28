@@ -7,11 +7,15 @@ export default {
   state: {
     tableDataSource: [],
     eachChapterCount: null,
-    eachScoreCount: null
+    eachScoreCount: null,
+    loadError: null
   },
   reducers: {
     tableDataSource(state, {payload}) {
       return { ...state, tableDataSource: payload}
+    },
+    loadError(state, {payload}) {
+      return { ...state, loadError: payload}
     },
     eachChapterCount(state, {payload}) {
       return { ...state, eachChapterCount: payload}
@@ -31,10 +35,13 @@ export default {
             tmpList.push(each)
           });
           yield put({ type: 'tableDataSource', payload: tmpList });
+          yield put({ type: 'loadError', payload: null });
           message.success("获取题库成功", 1)
+        } else if (res && res.code !== 200 && res.code !== 403) {
+          yield put({ type: 'loadError', payload: res.msg || '题库加载失败' });
         }
       } catch (e) {
-        console.log(e)
+        yield put({ type: 'loadError', payload: '题库加载失败，请检查后端服务是否可用' });
       }
     },
     *deleteSingleQuestionBank({payload}, {call, put}) {

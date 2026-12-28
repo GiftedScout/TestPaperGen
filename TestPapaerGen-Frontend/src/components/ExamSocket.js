@@ -1,6 +1,5 @@
 import React from 'react';
 import { notification } from 'antd';
-import { API } from '../config/requestConfig';
 
 const MAX_RETRY = 5;
 const PING_INTERVAL = 25000;
@@ -12,7 +11,12 @@ const TYPE_TITLE = {
 };
 
 function buildSocketUrl() {
-  return `${API.replace(/^http/, 'ws')}/ws/exam`;
+  // 同源部署：直接用当前页面所在的 host 与协议，不再拼接写死的端口
+  if (typeof window === 'undefined' || !window.location) {
+    return '';
+  }
+  const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+  return `${protocol}://${window.location.host}/ws/exam`;
 }
 
 function describeMessage(type, data) {

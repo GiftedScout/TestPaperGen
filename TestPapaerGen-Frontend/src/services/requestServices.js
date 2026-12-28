@@ -386,9 +386,51 @@ export function getAiStatus() {
   })
 }
 
-// 管理员运行时配置 AI 参数（密钥只写入后端内存，不持久化）
+// 管理员：完整参数视图（全部参数 + 来源 + 默认值，不含明文密钥）
+export function getAiConfigView() {
+  const url = `${API}/aiAnalysis/config`;
+  return request(url, {
+    method: 'get',
+    mode: 'cors',
+    credentials: 'include',
+  })
+}
+
+// 管理员运行时配置 AI 参数（保存即生效并加密持久化）
 export function saveAiConfig(payload) {
   const url = `${API}/aiAnalysis/config`;
+  return request(url, {
+    method: 'post',
+    data: payload,
+    mode: 'cors',
+    credentials: 'include',
+  })
+}
+
+// 管理员：恢复默认（单项 keys 或整页 all）
+export function resetAiConfig(payload) {
+  const url = `${API}/aiAnalysis/config/reset`;
+  return request(url, {
+    method: 'post',
+    data: payload,
+    mode: 'cors',
+    credentials: 'include',
+  })
+}
+
+// 管理员：配置变更历史
+export function getAiConfigHistory() {
+  const url = `${API}/aiAnalysis/config/history`;
+  return request(url, {
+    method: 'get',
+    mode: 'cors',
+    credentials: 'include',
+  })
+}
+
+// 管理员：提示词预览（用真实题目渲染最终发送文本）
+export function previewAiPrompt(payload) {
+  const url = `${API}/aiAnalysis/prompt/preview`;
   return request(url, {
     method: 'post',
     data: payload,

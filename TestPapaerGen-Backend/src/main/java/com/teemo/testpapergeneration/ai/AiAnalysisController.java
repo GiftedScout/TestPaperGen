@@ -19,6 +19,8 @@ import java.util.List;
  * 统一返回 {code, msg, data} 的 JSON 对象（application/json），
  * 避免 text/plain 与浏览器 Accept: application/json 冲突导致的 406。
  * <p>
+ * 配置治理接口（/config、/config/reset、/config/history、/prompt/preview、/test、/models）
+ * 仅管理员可调用，非管理员返回 code=403（任务包 B2 的安全底线）。
  * 详细说明见 docs/05-接口文档.md。
  */
 @RestController
@@ -109,7 +111,7 @@ public class AiAnalysisController {
     }
 
     /**
-     * 查询模块运行状态（不返回 apiKey 明文）。
+     * 查询模块运行状态（不返回 apiKey 明文，登录用户可见）。
      * GET /aiAnalysis/status
      */
     @GetMapping(value = "/status")
@@ -118,24 +120,31 @@ public class AiAnalysisController {
     }
 
     /**
-     * 管理员运行时配置 AI 参数（密钥只写入内存，不落库、不写文件、不回显明文）。
-     * POST /aiAnalysis/config   body: {"enabled":true,"apiKey":"sk-...","baseUrl":"...","model":"..."}
-     * 仅 session 中 user_role=admin 可调用。
+     * 管理员参数视图：调用链上全部参数、来源与默认值。
+     * GET /aiAnalysis/config
+     */
+    @GetMapping(value = "/config")
+    public JSONObject config(HttpSession session) {
+        if (!isAdmin(session)) {
+            return forbidden("仅管理员可查看 AI 参数");
+        }
+        return ok(MyJsonResponse.default_200_response, aiAnalysisService.configView());
+    }
+
+    /**
+     * 管理员保存 AI 参数（全量字段），保存即生效并加密持久化。
+     * POST /aiAnalysis/config
+     * body: 任意 ai.* 字段，例如 {"enabled":true,"apiKey":"sk-...","temperature":0.3}
      */
     @PostMapping(value = "/config")
     public JSONObject saveConfig(@RequestBody(required = false) String payload, HttpSession session) {
-        Object role = session.getAttribute("user_role");
-        if (role == null || !"admin".equals(role.toString())) {
+        if (!isAdmin(session)) {
             return forbidden("仅管理员可配置 AI 参数");
         }
         try {
             JSONObject json = parseBody(payload);
-            JSONObject status = aiAnalysisService.updateRuntimeConfig(
-                    json.getBoolean("enabled"),
-                    json.getString("baseUrl"),
-                    json.getString("model"),
-                    json.getString("apiKey"));
-            return ok("AI 配置已生效（重启后恢复文件配置）", status);
+            JSONObject view = aiAnalysisService.updateRuntimeConfig(json, operator(session));
+            return ok("AI 配置已保存并立即生效（已加密持久化，重启后保持）", view);
         } catch (AiException e) {
             return error(e.getMessage());
         } catch (Exception e) {
@@ -144,11 +153,77 @@ public class AiAnalysisController {
     }
 
     /**
+     * 管理员恢复默认：单项或整页。
+     * POST /aiAnalysis/config/reset
+     * body: {"all": true} 或 {"keys": ["model", "temperature"]}
+     */
+    @PostMapping(value = "/config/reset")
+    public JSONObject resetConfig(@RequestBody(required = false) String payload, HttpSession session) {
+        if (!isAdmin(session)) {
+            return forbidden("仅管理员可恢复 AI 参数默认值");
+        }
+        try {
+            JSONObject json = parseBody(payload);
+            boolean all = json.getBooleanValue("all");
+            List<String> keys = new ArrayList<String>();
+            JSONArray array = json.getJSONArray("keys");
+            if (array != null) {
+                for (int i = 0; i < array.size(); i++) {
+                    keys.add(array.getString(i));
+                }
+            }
+            JSONObject view = aiAnalysisService.resetConfig(keys, all, operator(session));
+            return ok("已恢复默认值（重启后仍为默认）", view);
+        } catch (AiException e) {
+            return error(e.getMessage());
+        } catch (Exception e) {
+            return error("恢复默认失败，请稍后重试");
+        }
+    }
+
+    /**
+     * 管理员变更历史（密钥只记「已更换」）。
+     * GET /aiAnalysis/config/history
+     */
+    @GetMapping(value = "/config/history")
+    public JSONObject configHistory(HttpSession session) {
+        if (!isAdmin(session)) {
+            return forbidden("仅管理员可查看 AI 参数变更历史");
+        }
+        return ok(MyJsonResponse.default_200_response, aiAnalysisService.configHistory());
+    }
+
+    /**
+     * 提示词预览：用真实题目渲染最终发给模型的文本。
+     * POST /aiAnalysis/prompt/preview
+     * body: {"promptTemplate": "...", "questionId": 1}，两者均可省略
+     */
+    @PostMapping(value = "/prompt/preview")
+    public JSONObject previewPrompt(@RequestBody(required = false) String payload, HttpSession session) {
+        if (!isAdmin(session)) {
+            return forbidden("仅管理员可预览提示词");
+        }
+        try {
+            JSONObject json = parseBody(payload);
+            return ok(MyJsonResponse.default_200_response, aiAnalysisService.previewPrompt(
+                    json.getString("promptTemplate"), json.getInteger("questionId")));
+        } catch (AiException e) {
+            return error(e.getMessage());
+        } catch (Exception e) {
+            return error("提示词预览失败，请稍后重试");
+        }
+    }
+
+    /**
      * 连通性测试：不保存配置，用传入的地址/模型/密钥做一次最小请求。
      * POST /aiAnalysis/test   body: {"baseUrl":"...","model":"...","apiKey":"..."}
+     * 返回 ok / category / error / suggestion，能区分密钥无效、地址不可达、限流等。
      */
     @PostMapping(value = "/test")
-    public JSONObject testConnection(@RequestBody(required = false) String payload) {
+    public JSONObject testConnection(@RequestBody(required = false) String payload, HttpSession session) {
+        if (!isAdmin(session)) {
+            return forbidden("仅管理员可测试 AI 连接");
+        }
         try {
             JSONObject json = parseBody(payload);
             return ok(MyJsonResponse.default_200_response, aiAnalysisService.testConnection(
@@ -163,7 +238,10 @@ public class AiAnalysisController {
      * POST /aiAnalysis/models   body: {"baseUrl":"...","apiKey":"..."}
      */
     @PostMapping(value = "/models")
-    public JSONObject listModels(@RequestBody(required = false) String payload) {
+    public JSONObject listModels(@RequestBody(required = false) String payload, HttpSession session) {
+        if (!isAdmin(session)) {
+            return forbidden("仅管理员可拉取模型列表");
+        }
         try {
             JSONObject json = parseBody(payload);
             return ok(MyJsonResponse.default_200_response,
@@ -175,7 +253,17 @@ public class AiAnalysisController {
         }
     }
 
-    // ---------- 响应构造 ----------
+    // ---------- 权限与响应构造 ----------
+
+    private boolean isAdmin(HttpSession session) {
+        Object role = session == null ? null : session.getAttribute("user_role");
+        return role != null && "admin".equals(role.toString());
+    }
+
+    private String operator(HttpSession session) {
+        Object username = session == null ? null : session.getAttribute("username");
+        return username == null ? "unknown" : username.toString();
+    }
 
     private JSONObject ok(String msg, Object data) {
         JSONObject json = new JSONObject();
@@ -205,11 +293,10 @@ public class AiAnalysisController {
         if (payload == null || payload.trim().isEmpty()) {
             return new JSONObject();
         }
-        try {
-            JSONObject json = JSONObject.parseObject(payload);
-            return json == null ? new JSONObject() : json;
-        } catch (Exception e) {
-            return new JSONObject();
+        JSONObject json = JSONObject.parseObject(payload);
+        if (json == null) {
+            throw new IllegalArgumentException("请求体不是合法的 JSON 对象");
         }
+        return json;
     }
 }

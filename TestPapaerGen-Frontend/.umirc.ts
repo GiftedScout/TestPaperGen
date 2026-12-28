@@ -1,10 +1,69 @@
 import { defineConfig } from 'umi';
 
+// 后端接口前缀：开发态由 dev server 代理到本机后端，生产由后端同源托管前端产物。
+const BACKEND = process.env.BACKEND_ORIGIN || 'http://127.0.0.1:8080';
+
+const proxyPrefixes = [
+  '/login',
+  '/logout',
+  '/getLoginStatus',
+  '/registered',
+  '/getAllUser',
+  '/deleteUser',
+  '/getApplyUser',
+  '/passApply',
+  '/deleteApply',
+  '/getAllQuestionBank',
+  '/deleteSingleQuestionBank',
+  '/getEachChapterCount',
+  '/getEachScoreCount',
+  '/getAllQuestionLabels',
+  '/insertSingleQuestionBank',
+  '/getQuestionBankById',
+  '/updateQuestionBankById',
+  '/questionGen',
+  '/questionGen2',
+  '/randomSelect',
+  '/geneticSelect',
+  '/getFile',
+  '/getAllTestPaperGenHistory',
+  '/getQuestionGenHistoriesByTestPaperUid',
+  '/deleteQuestionGenHistoryByTestPaperUid',
+  '/upload',
+  '/reExportTestPaper',
+  '/exportAnswer',
+  '/getTopicType',
+  '/searchQuestionByTopic',
+  '/updateQuestionGenHistory',
+  '/aiAnalysis',
+  '/exam',
+  '/hello',
+  '/permission_denied',
+];
+
+const proxy = {};
+proxyPrefixes.forEach(prefix => {
+  proxy[prefix] = { target: BACKEND, changeOrigin: true };
+});
+proxy['/ws'] = { target: BACKEND.replace(/^http/, 'ws'), ws: true, changeOrigin: true };
+
 export default defineConfig({
   // 加速构建
   mfsu: {},
-  // cdn目录
-  publicPath: "/static/",
+  // 同源部署：资源以根路径引用，由后端直接托管
+  publicPath: '/',
+
+  // antd 主题令牌：与 src/theme/tokens.less 保持同一套取值
+  theme: {
+    'primary-color': '#2563eb',
+    'border-radius-base': '8px',
+    'border-radius-sm': '6px',
+    'font-size-base': '14px',
+    'layout-header-background': '#0f172a',
+    'layout-body-background': '#f4f6fb',
+    'text-color': '#1f2937',
+    'heading-color': '#111827',
+  },
 
   // 按需加载 暂时不需要
   // dynamicImport: {
@@ -19,6 +78,8 @@ export default defineConfig({
   history: {
     type: 'hash'
   },
+  // 开发态跨端口联调：只代理后端接口，前端页面与静态资源仍由 dev server 提供
+  proxy,
   routes: [
     {
       path: '/',

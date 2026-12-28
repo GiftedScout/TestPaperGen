@@ -113,7 +113,7 @@ export default class AdminTable extends React.Component {
       </div>
     ),
     // 配置表格上filter按钮的样式
-    filterIcon: filtered => <SearchOutlined style={{ color: filtered ? '#1890ff' : undefined }}/>,
+    filterIcon: filtered => <SearchOutlined style={{ color: filtered ? 'var(--tpg-color-primary)' : undefined }}/>,
     // 配置搜索规则，value传入
     onFilter: (value, record) =>
       record[dataIndex]
@@ -130,7 +130,7 @@ export default class AdminTable extends React.Component {
     render: text =>
       this.state.searchedColumn === dataIndex ? (
         <Highlighter
-          highlightStyle={{ backgroundColor: '#ffc069', padding: 0 }}
+          highlightStyle={{ backgroundColor: 'var(--tpg-color-warning-soft)', padding: 0 }}
           searchWords={[this.state.searchText]}
           autoEscape
           textToHighlight={text.toString()}

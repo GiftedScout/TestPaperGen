@@ -1,5 +1,6 @@
 import React from 'react';
-import { Button, Card, Col, Empty, PageHeader, Progress, Row, Spin, Statistic, Table, message } from 'antd';
+import PageHead from '../../components/PageHead';
+import { Button, Card, Col, Empty, Progress, Row, Spin, Statistic, Table, message } from 'antd';
 import { getStudentReport } from '../../services/requestServices';
 
 function extractMessage(error, fallback) {
@@ -125,7 +126,7 @@ export default class ExamReport extends React.Component {
       || (Array.isArray(data.labels) && data.labels.length > 0);
     return (
       <div style={{ padding: '0 30px 40px' }}>
-        <PageHeader
+        <PageHead
           title="学习报告"
           subTitle="按章节与知识点查看掌握情况"
           extra={[

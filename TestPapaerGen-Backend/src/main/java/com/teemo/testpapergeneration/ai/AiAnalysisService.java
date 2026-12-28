@@ -9,7 +9,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * AI 解析编排服务。
@@ -20,6 +22,8 @@ import java.util.List;
  * <p>
  * 容错策略（对应需求"对异常返回给出提示，不影响原有组卷主流程"）：
  * 任何一步失败均抛出 {@link AiException}，由 Controller 转为友好提示，不回写脏数据。
+ * <p>
+ * 配置相关职责已拆到 {@link AiConfigService}（任务包 B2/B3），本类只保留调用编排。
  */
 @Service
 public class AiAnalysisService {
@@ -35,13 +39,17 @@ public class AiAnalysisService {
 
     private final OpenAiCompatibleClient aiClient;
 
+    private final AiConfigService aiConfigService;
+
     @Autowired
     public AiAnalysisService(QuestionBankMapper questionBankMapper,
                              AiConfig aiConfig,
-                             OpenAiCompatibleClient aiClient) {
+                             OpenAiCompatibleClient aiClient,
+                             AiConfigService aiConfigService) {
         this.questionBankMapper = questionBankMapper;
         this.aiConfig = aiConfig;
         this.aiClient = aiClient;
+        this.aiConfigService = aiConfigService;
     }
 
     /**
@@ -110,65 +118,67 @@ public class AiAnalysisService {
 
     /** 当前模块状态：只返回脱敏 Key，绝不返回明文 */
     public JSONObject status() {
-        JSONObject json = new JSONObject();
-        json.put("enabled", aiConfig.isEnabled());
-        json.put("provider", aiConfig.getProvider());
-        json.put("baseUrl", aiConfig.getBaseUrl());
-        json.put("model", aiConfig.getModel());
-        json.put("timeoutMs", aiConfig.getTimeoutMs());
-        json.put("apiKeyConfigured", isConfigured());
-        json.put("apiKeyMasked", maskKey(aiConfig.getApiKey()));
-        return json;
+        return aiConfigService.status();
+    }
+
+    /** 管理员完整参数视图：全部参数 + 来源 + 默认值，不含明文密钥 */
+    public JSONObject configView() {
+        return aiConfigService.view();
+    }
+
+    /** 变更历史，最新在前 */
+    public JSONArray configHistory() {
+        return aiConfigService.history();
+    }
+
+    /** 提示词预览 */
+    public JSONObject previewPrompt(String template, Integer questionId) throws AiException {
+        return aiConfigService.previewPrompt(template, questionId);
+    }
+
+    /** 恢复默认：单项或整页 */
+    public JSONObject resetConfig(List<String> keys, boolean all, String operator) throws AiException {
+        return aiConfigService.reset(keys, all, operator);
     }
 
     /**
-     * 运行时更新 AI 配置。
-     * 仅修改内存中的 AiConfig 单例，立即对 OpenAiCompatibleClient 生效；
-     * 不写数据库、不写文件，进程重启后回落到 application.yml / 环境变量。
-     *
-     * @param enabled 模块开关，null 表示保持原值
-     * @param baseUrl 接口地址，null/空表示保持原值
-     * @param model   模型名，null/空表示保持原值
-     * @param apiKey  密钥，null/空表示保持原值
-     * @return 脱敏后的最新状态
-     * @throws AiException 参数校验失败
+     * 运行时更新 AI 配置（全参数），保存后立即生效并持久化到加密配置文件。
+     * 兼容旧的四参数调用方式。
      */
     public JSONObject updateRuntimeConfig(Boolean enabled, String baseUrl, String model, String apiKey)
             throws AiException {
-        String nextBaseUrl = trimToNull(baseUrl);
-        String nextModel = trimToNull(model);
-        String nextKey = trimToNull(apiKey);
-        boolean nextEnabled = enabled != null ? enabled.booleanValue() : aiConfig.isEnabled();
+        Map<String, String> changes = new LinkedHashMap<String, String>();
+        if (enabled != null) {
+            changes.put("enabled", String.valueOf(enabled));
+        }
+        if (baseUrl != null) {
+            changes.put("baseUrl", baseUrl);
+        }
+        if (model != null) {
+            changes.put("model", model);
+        }
+        if (apiKey != null) {
+            changes.put("apiKey", apiKey);
+        }
+        return aiConfigService.update(changes, "admin");
+    }
 
-        if (nextBaseUrl != null && !nextBaseUrl.matches("^https?://.+")) {
-            throw new AiException("接口地址必须以 http:// 或 https:// 开头");
-        }
-        if (nextEnabled) {
-            String effectiveKey = nextKey != null ? nextKey : aiConfig.getApiKey();
-            if (effectiveKey == null || effectiveKey.trim().isEmpty()) {
-                throw new AiException("启用 AI 前请先填写 API Key");
-            }
-            String effectiveModel = nextModel != null ? nextModel : aiConfig.getModel();
-            if (effectiveModel == null || effectiveModel.trim().isEmpty()) {
-                throw new AiException("模型名称不能为空");
+    /** 运行时更新 AI 配置（按请求体中的全部参数字段） */
+    public JSONObject updateRuntimeConfig(JSONObject payload, String operator) throws AiException {
+        Map<String, String> changes = new LinkedHashMap<String, String>();
+        if (payload != null) {
+            for (AiConfigField field : AiConfigField.values()) {
+                if (payload.containsKey(field.getKey())) {
+                    Object raw = payload.get(field.getKey());
+                    changes.put(field.getKey(), raw == null ? "" : String.valueOf(raw));
+                }
             }
         }
-
-        if (nextBaseUrl != null) {
-            aiConfig.setBaseUrl(nextBaseUrl);
-        }
-        if (nextModel != null) {
-            aiConfig.setModel(nextModel);
-        }
-        if (nextKey != null) {
-            aiConfig.setApiKey(nextKey);
-        }
-        aiConfig.setEnabled(nextEnabled);
-        return status();
+        return aiConfigService.update(changes, operator);
     }
 
     /**
-     * 连通性测试：用当前或临时传入的配置发一次最小请求，返回耗时与错误原因。
+     * 连通性测试：用当前或临时传入的配置发一次最小请求，返回可区分的失败原因。
      * 不修改运行时配置，不写库。
      */
     public JSONObject testConnection(String baseUrl, String model, String apiKey) {
@@ -181,12 +191,16 @@ public class AiAnalysisService {
 
         if (key == null) {
             ret.put("ok", false);
+            ret.put("category", "config");
             ret.put("error", "请先填写 API Key 再测试");
+            ret.put("suggestion", "在「连接」分组填写 API Key，或通过环境变量 AI_API_KEY 注入");
             return ret;
         }
         if (url == null || !url.matches("^https?://.+")) {
             ret.put("ok", false);
+            ret.put("category", "config");
             ret.put("error", "接口地址必须以 http:// 或 https:// 开头");
+            ret.put("suggestion", "填写形如 https://api.deepseek.com/v1 的地址（需含版本段）");
             return ret;
         }
 
@@ -194,12 +208,15 @@ public class AiAnalysisService {
         try {
             String reply = aiClient.ping(url, key, m);
             ret.put("ok", true);
+            ret.put("category", "ok");
             ret.put("latencyMs", System.currentTimeMillis() - start);
             ret.put("reply", reply);
         } catch (AiException e) {
             ret.put("ok", false);
-            ret.put("latencyMs", System.currentTimeMillis() - start);
+            ret.put("category", e.getCategory().name().toLowerCase());
             ret.put("error", e.getMessage());
+            ret.put("suggestion", e.getSuggestion());
+            ret.put("latencyMs", System.currentTimeMillis() - start);
         }
         return ret;
     }
@@ -211,10 +228,10 @@ public class AiAnalysisService {
         String url = firstNonBlank(baseUrl, aiConfig.getBaseUrl());
         String key = firstNonBlank(apiKey, aiConfig.getApiKey());
         if (key == null) {
-            throw new AiException("请先填写 API Key 再拉取模型列表");
+            throw new AiException(AiException.Category.CONFIG, "请先填写 API Key 再拉取模型列表");
         }
         if (url == null || !url.matches("^https?://.+")) {
-            throw new AiException("接口地址必须以 http:// 或 https:// 开头");
+            throw new AiException(AiException.Category.CONFIG, "接口地址必须以 http:// 或 https:// 开头");
         }
         return aiClient.listModels(url, key);
     }
@@ -227,30 +244,6 @@ public class AiAnalysisService {
             return second.trim();
         }
         return null;
-    }
-
-    private boolean isConfigured() {        String key = aiConfig.getApiKey();
-        return key != null && !key.trim().isEmpty();
-    }
-
-    /** 脱敏展示：sk-****abcd；短串一律 **** */
-    private String maskKey(String key) {
-        if (key == null || key.trim().isEmpty()) {
-            return "";
-        }
-        String k = key.trim();
-        if (k.length() <= 8) {
-            return "****";
-        }
-        return k.substring(0, 3) + "****" + k.substring(k.length() - 4);
-    }
-
-    private String trimToNull(String s) {
-        if (s == null) {
-            return null;
-        }
-        String t = s.trim();
-        return t.isEmpty() ? null : t;
     }
 
     // ---------- 内部方法 ----------
@@ -272,7 +265,7 @@ public class AiAnalysisService {
     /** 返回内容校验：非空、长度上限、去除首尾 Markdown 代码围栏 */
     private String validate(String raw) throws AiException {
         if (raw == null || raw.trim().isEmpty()) {
-            throw new AiException("解析生成失败：返回内容为空");
+            throw new AiException(AiException.Category.EMPTY, "解析生成失败：返回内容为空");
         }
         String content = raw.trim();
         if (content.startsWith("```")) {
@@ -297,7 +290,7 @@ public class AiAnalysisService {
 
     private QuestionBank loadQuestion(Integer questionId) throws AiException {
         if (questionId == null) {
-            throw new AiException("参数错误：questionId 不能为空");
+            throw new AiException(AiException.Category.CONFIG, "参数错误：questionId 不能为空");
         }
         List<QuestionBank> list = questionBankMapper.getQuestionBankById(questionId);
         if (list == null || list.isEmpty()) {

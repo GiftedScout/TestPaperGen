@@ -1,48 +1,170 @@
+.shell {
+  position: relative;
+  display: flex;
+  min-height: 100vh;
+  background: var(--tpg-bg);
+}
 
-//登录框总wrapper
-.flex_column_wrapper {
-  height: 100vh;
+.brand {
+  position: relative;
+  flex: 1 1 52%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--tpg-space-6);
+  background: var(--tpg-brand-gradient);
+  overflow: hidden;
+}
+
+.brand::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(var(--tpg-brand-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--tpg-brand-grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.brand_inner {
+  position: relative;
+  z-index: 1;
+  max-width: 460px;
+  color: var(--tpg-brand-text);
+}
+
+.brand_mark {
+  width: 46px;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--tpg-radius-lg);
+  background: var(--tpg-color-primary);
+  color: var(--tpg-on-primary);
+  font-size: var(--tpg-font-xl);
+  font-weight: 600;
+  box-shadow: var(--tpg-shadow-lg);
+}
+
+.brand_title {
+  margin: var(--tpg-space-4) 0 0;
+  color: var(--tpg-brand-text);
+  font-size: 34px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.brand_sub {
+  margin: var(--tpg-space-2) 0 var(--tpg-space-6);
+  color: var(--tpg-brand-text-soft);
+  font-size: var(--tpg-font-lg);
+}
+
+.brand_features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brand_features li {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  gap: var(--tpg-space-1);
+  padding: var(--tpg-space-3) 0;
+  border-top: 1px solid var(--tpg-brand-grid-line);
+}
+
+.brand_feature_title {
+  font-size: var(--tpg-font-lg);
+  font-weight: 500;
+}
+
+.brand_feature_desc {
+  color: var(--tpg-brand-text-soft);
+  font-size: var(--tpg-font-base);
+}
+
+.brand_foot {
+  margin-top: var(--tpg-space-6);
+  color: var(--tpg-brand-text-soft);
+  font-size: var(--tpg-font-sm);
+}
+
+.panel {
+  flex: 1 1 48%;
+  display: flex;
   align-items: center;
+  justify-content: center;
+  padding: var(--tpg-space-6) var(--tpg-space-5);
 }
 
-//欢迎登陆字体样式
-.welcome_text {
-  width: 800px;
-  text-align: center;
-  font-size: xx-large;
-  color: #333333;
-  padding: 10px 0;
-}
-
-//入口选择按钮
-.radio_group {
-  margin: 20px 0;
-}
-
-// 登陆状态提示tip
-.login_status_tip {
-  margin: 20px auto;
-  font-size: smaller;
-  line-height: 10px;
-}
-.logout_btn {
-  cursor: pointer;
-  color: #0099ff;
-  font-size: smaller;
-}
-// 登陆表单
-.login_form {
-  width: 300px;
-}
-// 忘记密码
-.login_form_forgot {
-  float: right;
-}
-// 确定登陆btn
-.login_form_button {
+.card {
   width: 100%;
+  max-width: 420px;
+  background: var(--tpg-container);
+  border: 1px solid var(--tpg-border);
+  border-radius: var(--tpg-radius-lg);
+  box-shadow: var(--tpg-shadow-lg);
+  padding: var(--tpg-space-6);
 }
 
+.card_head h2 {
+  margin: 0;
+  color: var(--tpg-text-strong);
+  font-size: var(--tpg-font-2xl);
+  font-weight: 600;
+}
+
+.card_head p {
+  margin: var(--tpg-space-2) 0 var(--tpg-space-5);
+  color: var(--tpg-text-muted);
+  font-size: var(--tpg-font-sm);
+}
+
+.login_tip {
+  margin-bottom: var(--tpg-space-4);
+}
+
+.actions {
+  margin-bottom: var(--tpg-space-2);
+}
+
+.divider {
+  color: var(--tpg-text-muted);
+  font-size: var(--tpg-font-sm);
+}
+
+.card_foot {
+  margin-top: var(--tpg-space-4);
+  color: var(--tpg-text-muted);
+  font-size: var(--tpg-font-xs);
+  line-height: 1.7;
+}
+
+@media (max-width: 900px) {
+  .shell {
+    flex-direction: column;
+  }
+  .brand {
+    flex: 0 0 auto;
+    padding: var(--tpg-space-5) var(--tpg-space-4);
+  }
+  .brand_features,
+  .brand_foot {
+    display: none;
+  }
+  .brand_title {
+    font-size: var(--tpg-font-xl);
+  }
+  .panel {
+    flex: 1 1 auto;
+    padding: var(--tpg-space-4);
+    align-items: flex-start;
+  }
+  .card {
+    padding: var(--tpg-space-5);
+  }
+}
