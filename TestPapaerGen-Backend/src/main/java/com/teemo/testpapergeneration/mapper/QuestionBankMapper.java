@@ -30,6 +30,10 @@ public interface QuestionBankMapper {
     @Select("select * from QuestionBank where id=#{id}")
     public List<QuestionBank> getQuestionBankById(Integer id);
 
+    // 提示词预览用：取任意一道真实题目作为样例，避免要求管理员先查题目 id
+    @Select("select * from QuestionBank order by id asc limit 1")
+    public QuestionBank getAnyQuestion();
+
     @Update("update QuestionBank set " +
             "topic=#{topic}, topic_material_id=#{topic_material_id}, answer=#{answer}, topic_type=#{topic_type}, " +
             "score=#{score}, difficulty=#{difficulty}, chapter_1=#{chapter_1}, chapter_2=#{chapter_2}, " +

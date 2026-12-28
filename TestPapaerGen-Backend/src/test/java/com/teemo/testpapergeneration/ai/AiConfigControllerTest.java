@@ -9,6 +9,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -18,12 +21,17 @@ class AiConfigControllerTest {
 
     private MockMvc mvc;
     private AiConfig config;
+    private Path configDir;
 
     @BeforeEach
-    void setup() {
+    void setup() throws Exception {
         config = new AiConfig();
+        configDir = Files.createTempDirectory("ai-config-controller-test");
+        AiConfigStore store = new AiConfigStore(configDir, null);
+        AiConfigService configService = new AiConfigService(config, store, mock(QuestionBankMapper.class));
+        configService.init();
         AiAnalysisService service = new AiAnalysisService(mock(QuestionBankMapper.class), config,
-                mock(OpenAiCompatibleClient.class));
+                mock(OpenAiCompatibleClient.class), configService);
         AiAnalysisController controller = new AiAnalysisController(service);
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
@@ -99,5 +107,37 @@ class AiConfigControllerTest {
                 .andExpect(status().isOk());
         assertTrue(config.isEnabled());
         assertEquals("sk-existing-0000", config.getApiKey());
+    }
+
+    @Test
+    void nonAdminCannotReadConfigView() throws Exception {
+        String text = mvc.perform(get("/aiAnalysis/config").sessionAttr("user_role", "user"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertEquals(403, body(text).getIntValue("code"));
+    }
+
+    @Test
+    void nonAdminCannotTestOrListModels() throws Exception {
+        String testText = mvc.perform(post("/aiAnalysis/test").sessionAttr("user_role", "user")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertEquals(403, body(testText).getIntValue("code"));
+
+        String modelText = mvc.perform(post("/aiAnalysis/models").sessionAttr("user_role", "user")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertEquals(403, body(modelText).getIntValue("code"));
+    }
+
+    @Test
+    void adminConfigViewExposesEveryFieldAndMasksKey() throws Exception {
+        config.setApiKey("sk-view-key-4321");
+        String text = mvc.perform(get("/aiAnalysis/config").sessionAttr("user_role", "admin"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        JSONObject data = body(text).getJSONObject("data");
+        assertEquals(AiConfigField.values().length, data.getJSONArray("fields").size());
+        assertFalse(text.contains("sk-view-key-4321"));
+        assertEquals("sk-****4321", data.getString("apiKeyMasked"));
+        assertEquals(3, data.getJSONArray("promptPlaceholders").size());
     }
 }
